@@ -39,12 +39,48 @@
 <h1 id="concept-of-operations">Concept of Operations</h1>
 <p class="lead">This page explains, in plain language, who uses JAWS, what an operator does each day, how incidents flow from Datadog to ServiceNow, how approvals work and what the installer puts in your Azure subscription.</p>
 
-<h2 id="the-big-picture">The big picture</h2>
+<h2 id="architecture-at-a-glance">Architecture at a glance</h2>
+<p>Three figures describe JAWS. Select any figure to open it full size. Figures 2 and 3 also appear full width <a href="#detailed-architecture-diagrams">further down this page</a>.</p>
+<div class="figgrid">
 <figure>
-<a href="assets/images/jaws-conceptual-v3.png" title="Open full size"><img src="assets/images/jaws-conceptual-v3.png" alt="Conceptual architecture: the operator chats and approves changes in Microsoft Teams, which reaches Foundry agents through Azure Bot; agents use data stores, MCP tools and the Supervisor-only browser tool, which connect to Key Vault, approval storage, Datadog and ServiceNow. ServiceNow incidents are created only after approval."></a>
-<figcaption><strong>Diagram 1. Conceptual architecture.</strong> The major building blocks and how the operator, Teams, the agents, their tools and the external systems connect. Changes, including ServiceNow incidents, run only after a person approves them in Teams; the browser tool is used only by the Supervisor. Select the diagram to open it full size, or open the <a href="assets/images/jaws-conceptual-v3.svg">scalable SVG</a>.</figcaption>
+<a href="assets/images/jaws-conceptual-v3.png" title="Open Figure 1 full size"><img src="assets/images/jaws-conceptual-v3.png" alt="Conceptual architecture: the operator chats and approves changes in Microsoft Teams, which reaches Foundry agents through Azure Bot; agents use data stores, MCP tools and the Supervisor-only browser tool, which connect to Key Vault, approval storage, Datadog and ServiceNow."></a>
+<figcaption><strong>Figure 1. Conceptual architecture.</strong> The building blocks: Teams, the Foundry agents, their tools, data stores and the external systems. Changes run only after a person approves them in Teams. <a href="assets/images/jaws-conceptual-v3.png">Full size</a> · <a href="assets/images/jaws-conceptual-v3.svg">SVG</a></figcaption>
 </figure>
+<figure>
+<a href="assets/images/jaws-azure-architecture-v6.png" title="Open Figure 2 full size"><img src="assets/images/jaws-azure-architecture-v6.png" alt="Detailed Azure architecture showing the installer VNet peered with the platform VNet, its subnets, private endpoints, identities, the Supervisor-only browser tool and the eight-step Datadog to ServiceNow flow with a human approval step."></a>
+<figcaption><strong>Figure 2. Azure architecture.</strong> Networks, subnets, private endpoints, identities and the eight-step Datadog to ServiceNow flow, including the approval step. <a href="assets/images/jaws-azure-architecture-v6.png">Full size</a> · <a href="assets/images/jaws-azure-architecture-v6.svg">SVG</a></figcaption>
+</figure>
+<figure class="fig-planned">
+<a href="assets/images/jaws-data-ml-v2.png" title="Open Figure 3 full size"><img src="assets/images/jaws-data-ml-v2.png" alt="Proposed data and predictive intelligence extension with Azure Databricks medallion tables, Azure Machine Learning, Power BI, Power Apps and Power Automate, marked as planned."></a>
+<figcaption><span class="badge-planned">Planned</span> <strong>Figure 3. Data and Predictive Intelligence (planned).</strong> A proposed extension for incident early warning. Not installed by Steps A to I. <a href="assets/images/jaws-data-ml-v2.png">Full size</a> · <a href="assets/images/jaws-data-ml-v2.svg">SVG</a></figcaption>
+</figure>
+</div>
 
+<h2 id="operating-model">Operating model: Investigate, Deliberate, Remediate, Predict</h2>
+<p>JAWS lets a user chat in Microsoft Teams, investigate an operational need, deliberate with specialized agents, approve a governed action and deploy an evidence-backed change. Autonomous reasoning does not require autonomous authority: agents reason over the evidence, and every consequential action waits for a person.</p>
+<div class="stages">
+<div class="stage">
+<p><span class="stage-n">1</span></p>
+<h3 id="investigate">Investigate</h3>
+<p>Specialist agents gather read-only evidence through MCP tools: the official Azure MCP server (read-only) and the JAWS MCP services for Azure Monitor, Policy, Defender for Cloud, Datadog metrics and ServiceNow incidents.</p>
+</div>
+<div class="stage">
+<p><span class="stage-n">2</span></p>
+<h3 id="deliberate">Deliberate</h3>
+<p>The Supervisor reasons over the evidence and delegates to the Investigation Planner and other specialists over A2A (agent-to-agent). The Remediation agent proposes the smallest exact change as a dry-run plan.</p>
+</div>
+<div class="stage">
+<p><span class="stage-n">3</span></p>
+<h3 id="remediate">Remediate</h3>
+<p>A person approves the exact call in Teams; only then does it run. A VM change runs with the approving user's delegated, on-behalf-of (OBO) permissions and is verified independently.</p>
+</div>
+<div class="stage stage-planned">
+<p><span class="stage-n">4</span></p>
+<h3 id="predict-planned">Predict <span class="badge-planned">Planned</span></h3>
+<p>An Azure Machine Learning managed online endpoint would score incident risk ("incident early warning") from historical Datadog and ServiceNow data. Not installed today; see Figure 3.</p>
+</div>
+</div>
+<p>The eight-stage operating loop below maps onto this model: <strong>Investigate</strong> covers stages 1 and 3 (ask, investigate), <strong>Deliberate</strong> covers stages 2 and 4 (route, deliberate) and <strong>Remediate</strong> covers stages 5 to 8 (approve, execute, validate, record). <strong>Predict</strong> is planned and would add early warnings before an operator asks.</p>
 <h2 id="who-uses-jaws">Who uses JAWS</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -167,8 +203,8 @@
 <h2 id="the-datadog-to-servicenow-incident-flow">The Datadog to ServiceNow incident flow</h2>
 <p>Datadog watches your systems; ServiceNow is the incident system of record. JAWS connects them in two ways:</p>
 <ul>
-<li><strong>Agent-driven (accepted in Step I).</strong> An operator asks about an alert. Observability reads the Datadog metrics (diagram 2, steps 1 to 4: the agent calls a JAWS MCP service with an Entra ID token; the service reads the Datadog keys from Key Vault with its managed identity and queries Datadog). Remediation then plans a bounded ServiceNow incident, a person approves that exact call in Teams (step 5), and only then does the Supervisor create it through the provider MCP service, which uses an OAuth 2.0 token (step 6). A later conversation can retrieve the same incident from ServiceNow.</li>
-<li><strong>Alert-driven (designed, approval-gated).</strong> The Engineer agent can plan a Datadog webhook that sends alerts to ServiceNow. Only after a person approves applying that webhook does Datadog call the JAWS OAuth relay, which obtains an OAuth 2.0 token from ServiceNow and creates or updates the incident (diagram 2, steps 7 and 8). The installer verifies the read and planning parts in Step G; it does not apply the webhook for you.</li>
+<li><strong>Agent-driven (accepted in Step I).</strong> An operator asks about an alert. Observability reads the Datadog metrics (Figure 2, steps 1 to 4: the agent calls a JAWS MCP service with an Entra ID token; the service reads the Datadog keys from Key Vault with its managed identity and queries Datadog). Remediation then plans a bounded ServiceNow incident, a person approves that exact call in Teams (step 5), and only then does the Supervisor create it through the provider MCP service, which uses an OAuth 2.0 token (step 6). A later conversation can retrieve the same incident from ServiceNow.</li>
+<li><strong>Alert-driven (designed, approval-gated).</strong> The Engineer agent can plan a Datadog webhook that sends alerts to ServiceNow. Only after a person approves applying that webhook does Datadog call the JAWS OAuth relay, which obtains an OAuth 2.0 token from ServiceNow and creates or updates the incident (Figure 2, steps 7 and 8). The installer verifies the read and planning parts in Step G; it does not apply the webhook for you.</li>
 </ul>
 <h2 id="how-approvals-work">How approvals work</h2>
 <p>JAWS uses Microsoft Foundry's native tool approval. Tools that change something, such as <code>vm.restart</code> or <code>servicenow_incident_create</code>, are configured to require approval. When an agent calls one, Foundry pauses that exact call and shows the authenticated user an approval request with the target, parameters and action hash. Approving resumes that same call; nothing else is authorized.</p>
@@ -227,18 +263,18 @@
 </table></div>
 <p>Your installer VM, its network and your existing corporate networking are not modified, apart from adding the approved peering and DNS zone links.</p>
 <h2 id="detailed-architecture-diagrams">Detailed architecture diagrams</h2>
-<p>Diagram 1 appears at the top of this page. The diagrams were drawn from the JAWS repository source as of November 16, 2026. JAWS deploys to the same Azure region as your installer VM, so the diagrams label the region that way.</p>
+<p>These are the full-width versions of Figures 2 and 3; Figure 1 is in <a href="#architecture-at-a-glance">Architecture at a glance</a>. The figures were drawn from the JAWS repository source as of November 16, 2026. JAWS deploys to the same Azure region as your installer VM, so the figures label the region that way.</p>
 <figure>
-<a href="assets/images/jaws-azure-architecture-v6.png" title="Open full size"><img src="assets/images/jaws-azure-architecture-v6.png" alt="Detailed Azure architecture showing the installer VNet peered with the platform VNet, its subnets, private endpoints, identities, the Supervisor-only browser tool and the eight-step Datadog to ServiceNow flow with a human approval step."></a>
-<figcaption><strong>Diagram 2. Azure network and identity architecture.</strong> The subnets, private endpoints, managed identities and token flows, including the eight-step Datadog to ServiceNow flow described above: steps 1 to 6 are the approved, agent-driven path accepted in Step I, and steps 7 and 8 are the optional webhook path. The OAuth relay is the only public entry into the platform network; Teams reaches the Supervisor through the filtered Microsoft 365 endpoint. Select the diagram to open it full size, or open the <a href="assets/images/jaws-azure-architecture-v6.svg">scalable SVG</a>.</figcaption>
+<a href="assets/images/jaws-azure-architecture-v6.png" title="Open Figure 2 full size"><img src="assets/images/jaws-azure-architecture-v6.png" alt="Detailed Azure architecture showing the installer VNet peered with the platform VNet, its subnets, private endpoints, identities, the Supervisor-only browser tool and the eight-step Datadog to ServiceNow flow with a human approval step."></a>
+<figcaption><strong>Figure 2. Azure architecture.</strong> The subnets, private endpoints, managed identities and token flows, including the eight-step Datadog to ServiceNow flow described above: steps 1 to 6 are the approved, agent-driven path accepted in Step I, and steps 7 and 8 are the optional webhook path. The OAuth relay is the only public entry into the platform network; Teams reaches the Supervisor through the filtered Microsoft 365 endpoint. <a href="assets/images/jaws-azure-architecture-v6.png">Full size</a> · <a href="assets/images/jaws-azure-architecture-v6.svg">SVG</a></figcaption>
 </figure>
 
 <div class="planned">
-<p><strong>Planned extension, not part of the current installer.</strong> Diagram 3 is a proposal for discussion. None of its Databricks, Azure Machine Learning or Power Platform components are installed by Steps A to I.</p>
+<p><strong>Planned extension, not part of the current installer.</strong> Figure 3 is a proposal for discussion. None of its Databricks, Azure Machine Learning or Power Platform components are installed by Steps A to I.</p>
 </div>
 <figure>
-<a href="assets/images/jaws-data-ml-v2.png" title="Open full size"><img src="assets/images/jaws-data-ml-v2.png" alt="Proposed data and predictive intelligence extension with Azure Databricks medallion tables, Azure Machine Learning, Power BI, Power Apps and Power Automate, marked as planned."></a>
-<figcaption><strong>Diagram 3. Data and Predictive Intelligence (proposed).</strong> How JAWS could add incident-risk predictions from historical Datadog and ServiceNow data; dashed components are planned and not in the repository. Select the diagram to open it full size, or open the <a href="assets/images/jaws-data-ml-v2.svg">scalable SVG</a>.</figcaption>
+<a href="assets/images/jaws-data-ml-v2.png" title="Open Figure 3 full size"><img src="assets/images/jaws-data-ml-v2.png" alt="Proposed data and predictive intelligence extension with Azure Databricks medallion tables, Azure Machine Learning, Power BI, Power Apps and Power Automate, marked as planned."></a>
+<figcaption><span class="badge-planned">Planned</span> <strong>Figure 3. Data and Predictive Intelligence (planned).</strong> How JAWS could add incident-risk predictions (the Predict stage) from historical Datadog and ServiceNow data; dashed components are planned and not in the repository. <a href="assets/images/jaws-data-ml-v2.png">Full size</a> · <a href="assets/images/jaws-data-ml-v2.svg">SVG</a></figcaption>
 </figure>
 
 <h2 id="security-model-in-brief">Security model in brief</h2>
