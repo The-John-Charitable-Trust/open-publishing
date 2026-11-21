@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="JAWS Step D: deploy the VM specialist agent and the private, allow-listed browser tool.">
+<title>Step D: VM specialist and browser | JAWS Installation Tutorial</title>
+<link rel="stylesheet" href="assets/jaws.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+<a class="brand" href="index.html">JAWS <span>Installation Tutorial</span></a>
+<nav aria-label="Main"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="step-a.html" aria-current="page">Steps A to I</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+</header>
+<div class="layout">
+<aside class="sidebar" aria-label="Tutorial pages">
+<h2>Overview</h2>
+<a href="index.html">Start here</a>
+<a href="concept-of-operations.html">Concept of Operations</a>
+<a href="quick-start.html">Quick Start</a>
+<h2>Installation steps</h2>
+<a href="step-a.html"><span class="letter">A</span>Prerequisites and detection</a>
+<a href="step-b.html"><span class="letter">B</span>Foundation and private network</a>
+<a href="step-c.html"><span class="letter">C</span>Supervisor to Planner delegation</a>
+<a href="step-d.html" aria-current="page"><span class="letter">D</span>VM specialist and browser</a>
+<a href="step-e.html"><span class="letter">E</span>Microsoft Teams channel</a>
+<a href="step-f.html"><span class="letter">F</span>Observability and remediation</a>
+<a href="step-g.html"><span class="letter">G</span>Provider verification</a>
+<a href="step-h.html"><span class="letter">H</span>Approved VM change</a>
+<a href="step-i.html"><span class="letter">I</span>Incident workflow</a>
+<h2>Reference</h2>
+<a href="troubleshooting.html">Troubleshooting and uninstall</a>
+</aside>
+<main id="content">
+<div class="content">
+<nav class="progress" aria-label="Tutorial progress"><ol><li class="done"><a href="concept-of-operations.html" title="Concept of Operations">ConOps</a></li><li class="done"><a href="quick-start.html" title="Quick Start">Quick Start</a></li><li class="done"><a href="step-a.html" title="Step A: Prerequisites and detection">A</a></li><li class="done"><a href="step-b.html" title="Step B: Foundation and private network">B</a></li><li class="done"><a href="step-c.html" title="Step C: Supervisor to Planner delegation">C</a></li><li class="current"><a href="step-d.html" title="Step D: VM specialist and browser" aria-current="step">D</a></li><li class="todo"><a href="step-e.html" title="Step E: Microsoft Teams channel">E</a></li><li class="todo"><a href="step-f.html" title="Step F: Observability and remediation">F</a></li><li class="todo"><a href="step-g.html" title="Step G: Provider verification">G</a></li><li class="todo"><a href="step-h.html" title="Step H: Approved VM change">H</a></li><li class="todo"><a href="step-i.html" title="Step I: Incident workflow">I</a></li></ol></nav>
+<p class="eyebrow">Step D of I</p>
+<h1 id="step-d-vm-specialist-and-browser">Step D: VM specialist and browser</h1>
+<div class="glance">
+<p>At a glance</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Purpose</strong></td>
+<td>Add the hosted VM specialist agent and a private browser tool, then prove the full browser path.</td>
+</tr>
+<tr>
+<td><strong>Before you start</strong></td>
+<td><a href="step-c.html">Step C</a> accepted; the Container Apps extension for Azure CLI available.</td>
+</tr>
+<tr>
+<td><strong>Run</strong></td>
+<td>Validate, then Install, then Accept (commands below).</td>
+</tr>
+<tr>
+<td><strong>Expected result</strong></td>
+<td><code>STEP-D ACCEPTANCE PASS</code>.</td>
+</tr>
+<tr>
+<td><strong>Creates Azure resources?</strong></td>
+<td>Yes: the specialist, a private Container App for the browser, its secrets and role assignments, a toolbox and a new Supervisor image.</td>
+</tr>
+<tr>
+<td><strong>If it fails</strong></td>
+<td>Follow the repair commands in the preflight report and rerun. See <a href="#troubleshooting">Troubleshooting</a>.</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<h2 id="what-this-step-does">What this step does</h2>
+<ul>
+<li>Deploys one hosted <strong>VM specialist</strong> agent that owns one compute environment.</li>
+<li>Deploys a private <strong>browser</strong> service in an internal Azure Container Apps environment on its own subnet (<code>10.64.0.0/23</code>), with private DNS linked to both peered networks.</li>
+<li>Publishes the browser toolbox and builds a new, immutable browser-enabled Supervisor image. Supervisor version 1 stays unchanged.</li>
+</ul>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li>Step C printed <code>Result: PASS</code> and <code>Next step: Step D Validate</code>.</li>
+<li><strong>Contributor</strong> on the JAWS resource group, Foundry User and Foundry Project Manager, and <strong>Key Vault Secrets Officer</strong> on the environment vault.</li>
+<li><strong>Application Administrator</strong> or <strong>Cloud Application Administrator</strong> in Microsoft Entra ID, because the browser service registers an application with app roles. Microsoft Graph application permission consent needs a higher administrator, such as Privileged Role Administrator.</li>
+</ul>
+<h2 id="commands">Commands</h2>
+<p><strong>1. Validate (read-only).</strong></p>
+<pre><code class="language-powershell">.\installer\Install-JawsStepD.ps1 -Mode Validate -EnvironmentName $EnvironmentName
+</code></pre>
+<p><strong>2. Install.</strong> Supply a test URL the browser may open:</p>
+<pre><code class="language-powershell">.\installer\Install-JawsStepD.ps1 -Mode Install -EnvironmentName $EnvironmentName `
+  -Experience Recommended -BrowserTestUrl https://example.com -AcknowledgeStepDInstall
+</code></pre>
+<p><strong>3. Accept (live test).</strong> This uses the model and the browser, so it needs your acknowledgement:</p>
+<pre><code class="language-powershell">.\installer\Install-JawsStepD.ps1 -Mode Accept -EnvironmentName $EnvironmentName `
+  -Experience Recommended -BrowserTestUrl https://example.com -AcknowledgeBrowserCapability
+</code></pre>
+<p>Use <code>-InstallMissingDependencies</code> only when you authorize the installer to add the Azure CLI extension and register providers.</p>
+<h2 id="expected-result">Expected result</h2>
+<ul>
+<li>Validate: <code>STEP-D VALIDATE PASS</code> and <code>Azure writes: 0</code>.</li>
+<li>Install: <code>Browser tools on this image: configured</code> and the image digest. A repeat run makes zero Azure writes.</li>
+<li>Accept: <code>STEP-D ACCEPTANCE PASS</code>. The test proves the private Foundry to browser path, opens the approved URL, extracts a value, confirms a blocked URL is refused and closes the session.</li>
+</ul>
+<h2 id="how-to-verify">How to verify</h2>
+<pre><code class="language-powershell">.\installer\Test-JawsInstallationStep.ps1 -Step D -EnvironmentName $EnvironmentName
+</code></pre>
+<p>In code, read the acceptance receipt <code>installer\.local\jaws-step-d-acceptance.&lt;environment&gt;.generated.json</code> (also printed after <code>Evidence:</code>). Choose C# or Python; your choice is remembered on every page:</p>
+<div class="code-tabs"><div role="tablist" aria-label="Programming language"><button type="button" role="tab" id="tabs6-csharp-tab" aria-controls="tabs6-csharp" aria-selected="true" tabindex="0" data-lang="csharp">C#</button><button type="button" role="tab" id="tabs6-python-tab" aria-controls="tabs6-python" aria-selected="false" tabindex="-1" data-lang="python">Python</button></div><div role="tabpanel" id="tabs6-csharp" aria-labelledby="tabs6-csharp-tab" data-lang="csharp" tabindex="0"><p class="panel-title">C#: read a milestone receipt</p><p class="panel-note">.NET 10 file-based app. <a href="assets/examples/ReadMilestoneReceipt.cs" download>Download ReadMilestoneReceipt.cs</a></p><p class="panel-run">Run: <code>dotnet run ReadMilestoneReceipt.cs -- &lt;receipt.generated.json&gt;</code></p><pre><code class="language-csharp">// .NET file-based app: dotnet run ReadMilestoneReceipt.cs -- &lt;installer/.local/jaws-step-&lt;x&gt;-acceptance.&lt;environment&gt;.generated.json&gt;
+// Reads a JAWS milestone receipt (Steps B to I). Read-only: it never approves,
+// edits a receipt or starts the next step.
+using System.Text.Json;
+
+if (args.Length != 1)
+{
+    Console.Error.WriteLine(&quot;Provide the milestone receipt JSON path.&quot;);
+    return 2;
+}
+
+try
+{
+    using var receipt = JsonDocument.Parse(File.ReadAllText(args[0]));
+    var root = receipt.RootElement;
+    var result = root.GetProperty(&quot;Result&quot;).GetString();
+    Console.WriteLine($&quot;Result: {result}&quot;);
+    // Optional fields differ by step; print the ones this receipt contains.
+    foreach (var name in new[] { &quot;EnvironmentName&quot;, &quot;LiveIncident&quot;, &quot;SecondConversationRecorded&quot;, &quot;CustomerInstallationAccepted&quot; })
+    {
+        if (root.TryGetProperty(name, out var value))
+            Console.WriteLine($&quot;{name}: {(value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText())}&quot;);
+    }
+    return result == &quot;PASS&quot; ? 0 : 1;
+}
+catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException)
+{
+    Console.Error.WriteLine($&quot;Cannot read milestone receipt: {error.Message}&quot;);
+    return 2;
+}</code></pre></div><div role="tabpanel" id="tabs6-python" aria-labelledby="tabs6-python-tab" data-lang="python" tabindex="0"><p class="panel-title">Python: read a milestone receipt</p><p class="panel-note">Python 3 standard library. <a href="assets/examples/read_milestone_receipt.py" download>Download read_milestone_receipt.py</a></p><p class="panel-run">Run: <code>python read_milestone_receipt.py &lt;receipt.generated.json&gt;</code></p><pre><code class="language-python">&quot;&quot;&quot;Python 3 counterpart of ReadMilestoneReceipt.cs.
+
+python read_milestone_receipt.py &lt;installer/.local/jaws-step-&lt;x&gt;-acceptance.&lt;environment&gt;.generated.json&gt;
+Reads a JAWS milestone receipt (Steps B to I). Read-only: it never approves,
+edits a receipt or starts the next step.
+&quot;&quot;&quot;
+import json
+import sys
+from pathlib import Path
+
+OPTIONAL_FIELDS = (&quot;EnvironmentName&quot;, &quot;LiveIncident&quot;, &quot;SecondConversationRecorded&quot;, &quot;CustomerInstallationAccepted&quot;)
+
+
+def main():
+    if len(sys.argv) != 2:
+        print(&quot;Provide the milestone receipt JSON path.&quot;, file=sys.stderr)
+        return 2
+    try:
+        receipt = json.loads(Path(sys.argv[1]).read_text(encoding=&quot;utf-8-sig&quot;))
+        result = receipt[&quot;Result&quot;]
+        print(f&quot;Result: {result}&quot;)
+        # Optional fields differ by step; print the ones this receipt contains.
+        for name in OPTIONAL_FIELDS:
+            if name in receipt:
+                value = receipt[name]
+                print(f&quot;{name}: {value if isinstance(value, str) else json.dumps(value)}&quot;)
+        return 0 if result == &quot;PASS&quot; else 1
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f&quot;Cannot read milestone receipt: {error}&quot;, file=sys.stderr)
+        return 2
+
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main())</code></pre></div></div>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<ul>
+<li>The private Foundry to browser path works.</li>
+<li>The browser opens the approved URL, refuses a blocked URL and closes the session.</li>
+<li>A rerun of Install makes zero Azure writes.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JAWS-STEP-D-050</code> (missing dependency)</td>
+<td>Run the repair commands listed in <code>installer\.local\jaws-step-d-preflight.&lt;environment&gt;.generated.json</code>, then rerun Validate.</td>
+</tr>
+<tr>
+<td><code>JAWS-STEP-D-052</code> (parent changed)</td>
+<td>Step B or C evidence changed since Step D ran. Revalidate the earlier step, then rerun Step D.</td>
+</tr>
+<tr>
+<td>Directory permission errors</td>
+<td>Ask an Entra administrator with the roles above to run Install, or to grant consent.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Failed attempts are saved as separate <code>*.failed.json</code> files and never overwrite an earlier PASS. More help: <a href="troubleshooting.html">Troubleshooting and uninstall</a>.</p>
+<p><strong>Stop charges or start again:</strong> see <a href="troubleshooting.html#uninstall">Uninstall an environment</a>.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="step-c.html"><small>Previous</small>Step C: Supervisor to Planner delegation</a><a class="next" href="step-e.html"><small>Next</small>Step E: Microsoft Teams channel</a></nav>
+</div>
+</main>
+</div>
+<footer class="site-footer"><div class="footer-inner"><span><strong>JAWS</strong> Installation Tutorial, public-network edition</span><nav aria-label="Footer"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="troubleshooting.html">Troubleshooting</a></nav><span>Licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</span></div></footer>
+<script src="assets/jaws.js"></script>
+</body>
+</html>

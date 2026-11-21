@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="JAWS Step F: install the Observability, Remediation and Engineer agents with private MCP tool services and optional Datadog and ServiceNow integration.">
+<title>Step F: Observability and remediation | JAWS Installation Tutorial</title>
+<link rel="stylesheet" href="assets/jaws.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+<a class="brand" href="index.html">JAWS <span>Installation Tutorial</span></a>
+<nav aria-label="Main"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="step-a.html" aria-current="page">Steps A to I</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+</header>
+<div class="layout">
+<aside class="sidebar" aria-label="Tutorial pages">
+<h2>Overview</h2>
+<a href="index.html">Start here</a>
+<a href="concept-of-operations.html">Concept of Operations</a>
+<a href="quick-start.html">Quick Start</a>
+<h2>Installation steps</h2>
+<a href="step-a.html"><span class="letter">A</span>Prerequisites and detection</a>
+<a href="step-b.html"><span class="letter">B</span>Foundation and private network</a>
+<a href="step-c.html"><span class="letter">C</span>Supervisor to Planner delegation</a>
+<a href="step-d.html"><span class="letter">D</span>VM specialist and browser</a>
+<a href="step-e.html"><span class="letter">E</span>Microsoft Teams channel</a>
+<a href="step-f.html" aria-current="page"><span class="letter">F</span>Observability and remediation</a>
+<a href="step-g.html"><span class="letter">G</span>Provider verification</a>
+<a href="step-h.html"><span class="letter">H</span>Approved VM change</a>
+<a href="step-i.html"><span class="letter">I</span>Incident workflow</a>
+<h2>Reference</h2>
+<a href="troubleshooting.html">Troubleshooting and uninstall</a>
+</aside>
+<main id="content">
+<div class="content">
+<nav class="progress" aria-label="Tutorial progress"><ol><li class="done"><a href="concept-of-operations.html" title="Concept of Operations">ConOps</a></li><li class="done"><a href="quick-start.html" title="Quick Start">Quick Start</a></li><li class="done"><a href="step-a.html" title="Step A: Prerequisites and detection">A</a></li><li class="done"><a href="step-b.html" title="Step B: Foundation and private network">B</a></li><li class="done"><a href="step-c.html" title="Step C: Supervisor to Planner delegation">C</a></li><li class="done"><a href="step-d.html" title="Step D: VM specialist and browser">D</a></li><li class="done"><a href="step-e.html" title="Step E: Microsoft Teams channel">E</a></li><li class="current"><a href="step-f.html" title="Step F: Observability and remediation" aria-current="step">F</a></li><li class="todo"><a href="step-g.html" title="Step G: Provider verification">G</a></li><li class="todo"><a href="step-h.html" title="Step H: Approved VM change">H</a></li><li class="todo"><a href="step-i.html" title="Step I: Incident workflow">I</a></li></ol></nav>
+<p class="eyebrow">Step F of I</p>
+<h1 id="step-f-observability-and-remediation">Step F: Observability and remediation</h1>
+<div class="glance">
+<p>At a glance</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Purpose</strong></td>
+<td>Add the agents that read monitoring data and propose and apply approved fixes, together with their private tool services.</td>
+</tr>
+<tr>
+<td><strong>Before you start</strong></td>
+<td><a href="step-e.html">Step E</a> accepted. Docker engine running on the installer VM. Datadog and ServiceNow details ready if you use them.</td>
+</tr>
+<tr>
+<td><strong>Run</strong></td>
+<td>Validate, Install, live test, then Accept (commands below).</td>
+</tr>
+<tr>
+<td><strong>Expected result</strong></td>
+<td><code>STEP-F ACCEPTANCE PASS</code>.</td>
+</tr>
+<tr>
+<td><strong>Creates Azure resources?</strong></td>
+<td>Yes: three agents, five MCP Container Apps, an optional operations VM, approval storage and, if ServiceNow is configured, the OAuth relay.</td>
+</tr>
+<tr>
+<td><strong>If it fails</strong></td>
+<td>Follow the linked report; rerun Validate. See <a href="#troubleshooting">Troubleshooting</a>.</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<h2 id="what-this-step-does">What this step does</h2>
+<p>Step F installs three prompt agents and five private MCP tool services, and exposes the specialists to a new, immutable Supervisor version through one A2A toolbox:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Role and permissions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Observability</strong> agent</td>
+<td>Read-only discovery in Azure Monitor, Azure Policy and Microsoft Defender for Cloud.</td>
+</tr>
+<tr>
+<td><strong>Remediation</strong> agent</td>
+<td>Re-reads a finding, proposes the smallest reversible fix and runs a change only after exact approval.</td>
+</tr>
+<tr>
+<td><strong>Engineer</strong> agent</td>
+<td>Inspects and plans Datadog webhook and monitor configuration and verifies ServiceNow.</td>
+</tr>
+<tr>
+<td>Azure MCP</td>
+<td>Microsoft's official Azure MCP Server. Reader, Monitoring Reader and Log Analytics Reader on the resource group.</td>
+</tr>
+<tr>
+<td>Security-read MCP</td>
+<td>Read-only tools; Reader and Security Reader. It has no write tools and no write role.</td>
+</tr>
+<tr>
+<td>Remediation MCP</td>
+<td>VM remediation tools limited to the one remediation target VM.</td>
+</tr>
+<tr>
+<td>Observability MCP</td>
+<td><code>datadog_metrics_query</code> and <code>servicenow_incident_get</code> (read-only); reads secrets from the environment Key Vault only.</td>
+</tr>
+<tr>
+<td>Provider-remediation MCP</td>
+<td>Datadog and ServiceNow planning and approved changes.</td>
+</tr>
+</tbody>
+</table></div>
+<p>No agent identity receives Owner, User Access Administrator, role-assignment rights or resource-group Contributor.</p>
+<p><strong>Remediation target VM.</strong> Choose <strong>Create</strong> for a private Ubuntu 24.04 Trusted Launch VM with no public IP (default size <code>Standard_D2s_v3</code>), or <strong>Existing</strong> to use one of your VMs by resource ID. The remediation identity gets access to that exact VM only.</p>
+<p><strong>Integrations.</strong> For Datadog and ServiceNow, choose <strong>Manual</strong> (secure prompts), <strong>KeyVault</strong> (copy from an existing vault you name) or <strong>Skip</strong>. Steps G and I need both integrations. The Datadog Agent can be installed on the VM, preserved if already present, or skipped.</p>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li>Step E accepted.</li>
+<li><strong>Contributor</strong> and <strong>Role Based Access Control Administrator</strong> (conditioned to exclude Owner, User Access Administrator and RBAC Administrator assignments) on the JAWS resource group.</li>
+<li>Installer VM tools: Azure CLI 2.60 or later, Bicep, Git, Docker with a running engine and <code>ssh-keygen</code>.</li>
+<li>For ServiceNow: an OAuth <strong>client credentials</strong> integration in the ServiceNow Machine Identity Console, run as a dedicated least-privilege integration user (not System Administrator), limited to the <strong>Table API</strong>, with the system property <code>glide.oauth.inbound.client.credential.grant_type.enabled</code> set to <code>true</code>. Copy the client ID and secret once and supply them only through the secure prompt or a Key Vault.</li>
+</ul>
+<h2 id="commands">Commands</h2>
+<p><strong>1. Validate (read-only).</strong></p>
+<pre><code class="language-powershell">.\installer\Install-JawsStepF.ps1 -Mode Validate -EnvironmentName $EnvironmentName
+</code></pre>
+<p><strong>2. Install.</strong> Recommended creates the default remediation VM and skips the optional integrations unless you supply them. It still needs your acknowledgement:</p>
+<pre><code class="language-powershell">.\installer\Install-JawsStepF.ps1 -Mode Install -EnvironmentName $EnvironmentName `
+  -Experience Recommended -AcknowledgeStepFInstall
+</code></pre>
+<p><strong>3. Live test.</strong> It calls the model and checks Microsoft Defender for Cloud, so it asks you to acknowledge both kinds of charges:</p>
+<pre><code class="language-powershell">.\installer\Test-JawsStepFLive.ps1 -EnvironmentName $EnvironmentName `
+  -AcknowledgeInferenceCharges -AcknowledgeDefenderCspmCharges
+</code></pre>
+<p><strong>4. Accept.</strong></p>
+<pre><code class="language-powershell">.\installer\Install-JawsStepF.ps1 -Mode Accept -EnvironmentName $EnvironmentName
+</code></pre>
+<h2 id="expected-result">Expected result</h2>
+<ul>
+<li>Validate passes and prints the Install command.</li>
+<li>Install prints the live test command. A repeat Install makes zero unnecessary Azure writes.</li>
+<li>The live test proves Azure Monitor, Policy and Defender reads, the configured providers, a remediation dry run and Supervisor delegation to Observability, Remediation and Engineer.</li>
+<li>Accept prints <code>STEP-F ACCEPTANCE PASS</code> and the Step G Validate command.</li>
+</ul>
+<h2 id="how-to-verify">How to verify</h2>
+<pre><code class="language-powershell">.\installer\Test-JawsInstallationStep.ps1 -Step F -EnvironmentName $EnvironmentName
+</code></pre>
+<p>In code, read the acceptance receipt <code>installer\.local\jaws-step-f-acceptance.&lt;environment&gt;.generated.json</code> (also printed after <code>Evidence:</code>). Choose C# or Python; your choice is remembered on every page:</p>
+<div class="code-tabs"><div role="tablist" aria-label="Programming language"><button type="button" role="tab" id="tabs9-csharp-tab" aria-controls="tabs9-csharp" aria-selected="true" tabindex="0" data-lang="csharp">C#</button><button type="button" role="tab" id="tabs9-python-tab" aria-controls="tabs9-python" aria-selected="false" tabindex="-1" data-lang="python">Python</button></div><div role="tabpanel" id="tabs9-csharp" aria-labelledby="tabs9-csharp-tab" data-lang="csharp" tabindex="0"><p class="panel-title">C#: read a milestone receipt</p><p class="panel-note">.NET 10 file-based app. <a href="assets/examples/ReadMilestoneReceipt.cs" download>Download ReadMilestoneReceipt.cs</a></p><p class="panel-run">Run: <code>dotnet run ReadMilestoneReceipt.cs -- &lt;receipt.generated.json&gt;</code></p><pre><code class="language-csharp">// .NET file-based app: dotnet run ReadMilestoneReceipt.cs -- &lt;installer/.local/jaws-step-&lt;x&gt;-acceptance.&lt;environment&gt;.generated.json&gt;
+// Reads a JAWS milestone receipt (Steps B to I). Read-only: it never approves,
+// edits a receipt or starts the next step.
+using System.Text.Json;
+
+if (args.Length != 1)
+{
+    Console.Error.WriteLine(&quot;Provide the milestone receipt JSON path.&quot;);
+    return 2;
+}
+
+try
+{
+    using var receipt = JsonDocument.Parse(File.ReadAllText(args[0]));
+    var root = receipt.RootElement;
+    var result = root.GetProperty(&quot;Result&quot;).GetString();
+    Console.WriteLine($&quot;Result: {result}&quot;);
+    // Optional fields differ by step; print the ones this receipt contains.
+    foreach (var name in new[] { &quot;EnvironmentName&quot;, &quot;LiveIncident&quot;, &quot;SecondConversationRecorded&quot;, &quot;CustomerInstallationAccepted&quot; })
+    {
+        if (root.TryGetProperty(name, out var value))
+            Console.WriteLine($&quot;{name}: {(value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText())}&quot;);
+    }
+    return result == &quot;PASS&quot; ? 0 : 1;
+}
+catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException)
+{
+    Console.Error.WriteLine($&quot;Cannot read milestone receipt: {error.Message}&quot;);
+    return 2;
+}</code></pre></div><div role="tabpanel" id="tabs9-python" aria-labelledby="tabs9-python-tab" data-lang="python" tabindex="0"><p class="panel-title">Python: read a milestone receipt</p><p class="panel-note">Python 3 standard library. <a href="assets/examples/read_milestone_receipt.py" download>Download read_milestone_receipt.py</a></p><p class="panel-run">Run: <code>python read_milestone_receipt.py &lt;receipt.generated.json&gt;</code></p><pre><code class="language-python">&quot;&quot;&quot;Python 3 counterpart of ReadMilestoneReceipt.cs.
+
+python read_milestone_receipt.py &lt;installer/.local/jaws-step-&lt;x&gt;-acceptance.&lt;environment&gt;.generated.json&gt;
+Reads a JAWS milestone receipt (Steps B to I). Read-only: it never approves,
+edits a receipt or starts the next step.
+&quot;&quot;&quot;
+import json
+import sys
+from pathlib import Path
+
+OPTIONAL_FIELDS = (&quot;EnvironmentName&quot;, &quot;LiveIncident&quot;, &quot;SecondConversationRecorded&quot;, &quot;CustomerInstallationAccepted&quot;)
+
+
+def main():
+    if len(sys.argv) != 2:
+        print(&quot;Provide the milestone receipt JSON path.&quot;, file=sys.stderr)
+        return 2
+    try:
+        receipt = json.loads(Path(sys.argv[1]).read_text(encoding=&quot;utf-8-sig&quot;))
+        result = receipt[&quot;Result&quot;]
+        print(f&quot;Result: {result}&quot;)
+        # Optional fields differ by step; print the ones this receipt contains.
+        for name in OPTIONAL_FIELDS:
+            if name in receipt:
+                value = receipt[name]
+                print(f&quot;{name}: {value if isinstance(value, str) else json.dumps(value)}&quot;)
+        return 0 if result == &quot;PASS&quot; else 1
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f&quot;Cannot read milestone receipt: {error}&quot;, file=sys.stderr)
+        return 2
+
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main())</code></pre></div></div>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<ul>
+<li>The live test proves Monitor, Policy, Defender, the configured providers, a remediation dry run and delegation to all three agents.</li>
+<li>A second Install makes zero unnecessary Azure writes.</li>
+<li>Failed attempts are saved separately and never replace an earlier PASS.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JAWS-STEP-F-050</code> (missing dependency)</td>
+<td>Run the separately displayed repair command (for example Bicep or a provider registration), then rerun Validate.</td>
+</tr>
+<tr>
+<td><code>JAWS-STEP-F-052</code> (parent changed)</td>
+<td>Step B or E evidence changed. Revalidate those steps before accepting Step F.</td>
+</tr>
+<tr>
+<td>ServiceNow returns <code>401 User is not authenticated</code></td>
+<td>Basic authentication is often disabled for REST. Use OAuth client credentials as described above.</td>
+</tr>
+<tr>
+<td>Validate offers a <strong>Recover</strong> or evidence-repair option</td>
+<td>An earlier run was interrupted or local evidence drifted. Review the linked plan; repair and recovery return to Validate without creating resources.</td>
+</tr>
+</tbody>
+</table></div>
+<p>More help: <a href="troubleshooting.html">Troubleshooting and uninstall</a>.</p>
+<p><strong>Stop charges or start again:</strong> see <a href="troubleshooting.html#uninstall">Uninstall an environment</a>.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="step-e.html"><small>Previous</small>Step E: Microsoft Teams channel</a><a class="next" href="step-g.html"><small>Next</small>Step G: Provider verification</a></nav>
+</div>
+</main>
+</div>
+<footer class="site-footer"><div class="footer-inner"><span><strong>JAWS</strong> Installation Tutorial, public-network edition</span><nav aria-label="Footer"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="troubleshooting.html">Troubleshooting</a></nav><span>Licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</span></div></footer>
+<script src="assets/jaws.js"></script>
+</body>
+</html>

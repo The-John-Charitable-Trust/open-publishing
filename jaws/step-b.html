@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="JAWS Step B: create the Microsoft Foundry foundation, private network, data stores and Supervisor agent.">
+<title>Step B: Foundation and private network | JAWS Installation Tutorial</title>
+<link rel="stylesheet" href="assets/jaws.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+<a class="brand" href="index.html">JAWS <span>Installation Tutorial</span></a>
+<nav aria-label="Main"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="step-a.html" aria-current="page">Steps A to I</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+</header>
+<div class="layout">
+<aside class="sidebar" aria-label="Tutorial pages">
+<h2>Overview</h2>
+<a href="index.html">Start here</a>
+<a href="concept-of-operations.html">Concept of Operations</a>
+<a href="quick-start.html">Quick Start</a>
+<h2>Installation steps</h2>
+<a href="step-a.html"><span class="letter">A</span>Prerequisites and detection</a>
+<a href="step-b.html" aria-current="page"><span class="letter">B</span>Foundation and private network</a>
+<a href="step-c.html"><span class="letter">C</span>Supervisor to Planner delegation</a>
+<a href="step-d.html"><span class="letter">D</span>VM specialist and browser</a>
+<a href="step-e.html"><span class="letter">E</span>Microsoft Teams channel</a>
+<a href="step-f.html"><span class="letter">F</span>Observability and remediation</a>
+<a href="step-g.html"><span class="letter">G</span>Provider verification</a>
+<a href="step-h.html"><span class="letter">H</span>Approved VM change</a>
+<a href="step-i.html"><span class="letter">I</span>Incident workflow</a>
+<h2>Reference</h2>
+<a href="troubleshooting.html">Troubleshooting and uninstall</a>
+</aside>
+<main id="content">
+<div class="content">
+<nav class="progress" aria-label="Tutorial progress"><ol><li class="done"><a href="concept-of-operations.html" title="Concept of Operations">ConOps</a></li><li class="done"><a href="quick-start.html" title="Quick Start">Quick Start</a></li><li class="done"><a href="step-a.html" title="Step A: Prerequisites and detection">A</a></li><li class="current"><a href="step-b.html" title="Step B: Foundation and private network" aria-current="step">B</a></li><li class="todo"><a href="step-c.html" title="Step C: Supervisor to Planner delegation">C</a></li><li class="todo"><a href="step-d.html" title="Step D: VM specialist and browser">D</a></li><li class="todo"><a href="step-e.html" title="Step E: Microsoft Teams channel">E</a></li><li class="todo"><a href="step-f.html" title="Step F: Observability and remediation">F</a></li><li class="todo"><a href="step-g.html" title="Step G: Provider verification">G</a></li><li class="todo"><a href="step-h.html" title="Step H: Approved VM change">H</a></li><li class="todo"><a href="step-i.html" title="Step I: Incident workflow">I</a></li></ol></nav>
+<p class="eyebrow">Step B of I</p>
+<h1 id="step-b-foundation-and-private-network">Step B: Foundation and private network</h1>
+<div class="glance">
+<p>At a glance</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Purpose</strong></td>
+<td>Create the JAWS platform: resource group, private network peered with the installer VM, Microsoft Foundry, data stores and the Supervisor agent.</td>
+</tr>
+<tr>
+<td><strong>Before you start</strong></td>
+<td><a href="step-a.html">Step A</a> PASS in the same run. Optional Datadog and ServiceNow details ready.</td>
+</tr>
+<tr>
+<td><strong>Run</strong></td>
+<td><code>.\installer\Install-Jaws.ps1</code> (continues from Step A)</td>
+</tr>
+<tr>
+<td><strong>Expected result</strong></td>
+<td><code>STEP-B PASS</code> with a linked acceptance report and an independent validation command.</td>
+</tr>
+<tr>
+<td><strong>Creates Azure resources?</strong></td>
+<td>Yes, after you confirm the plan. Charges start here.</td>
+</tr>
+<tr>
+<td><strong>If it fails</strong></td>
+<td>Rerun the same command from the same checkout to resume. See <a href="#troubleshooting">Troubleshooting</a>.</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<h2 id="what-this-step-does">What this step does</h2>
+<p>Step B builds the foundation every later step uses:</p>
+<ul>
+<li>a new resource group, by default named after an unused <code>jaws-platform-vN</code> environment;</li>
+<li>a new platform virtual network (default <code>10.64.0.0/16</code>) with subnets for Foundry agents and private endpoints, <strong>peered in both directions</strong> with the installer VM's network (gateway transit and forwarded traffic are off);</li>
+<li>private DNS zones linked to both networks, so the installer VM resolves platform services privately;</li>
+<li>a Microsoft Foundry account and project with a <code>gpt-5.4-mini</code> model deployment (recommended default);</li>
+<li>Azure Key Vault, Container Registry, Cosmos DB, Storage (zone-redundant) and AI Search (Basic), each behind a private endpoint with public access disabled;</li>
+<li>the Foundry capability host that connects agents to those stores, and the hosted <strong>Supervisor</strong> agent.</li>
+</ul>
+<p>No VPN Gateway, GatewaySubnet or DNS Private Resolver is created, and no previous platform resources, settings or credentials are imported.</p>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li>Step A PASS in the current run.</li>
+<li>The new resource group name must not already exist.</li>
+<li>Model quota for the selected deployment in the installer VM's region.</li>
+<li>Optional: ServiceNow URL and OAuth client ID and secret; Datadog site, API and application keys and the Datadog Agent host VM's resource ID. Secure prompts collect these and store them in the new Key Vault. You can choose <strong>Skip</strong> and add them later in Step F.</li>
+</ul>
+<h2 id="commands">Commands</h2>
+<p><strong>1. Continue from Step A</strong> (same command; it resumes if interrupted):</p>
+<pre><code class="language-powershell">.\installer\Install-Jaws.ps1
+</code></pre>
+<p><strong>Recommended</strong> checks all global names for availability, picks the region of the installer VM, a non-overlapping network range, the model, Basic Search and zone-redundant storage, and asks for one confirmation of the complete resource list. <strong>Step by step</strong> lets you change names, address ranges, the model and the Search tier, and approves each resource individually.</p>
+<p><strong>2. Review and confirm.</strong> Read the exact resource list. The confirmation covers only those resources, including both peering directions. It does not cover deletion or any later step.</p>
+<h2 id="expected-result">Expected result</h2>
+<ul>
+<li>Progress messages continue during long phases such as private endpoint creation.</li>
+<li>The console prints <code>STEP-B PASS</code>, a link to the acceptance report and the independent validation command.</li>
+<li>The installer stops before Step C and prints the Step C command.</li>
+</ul>
+<h2 id="the-code-behind-the-supervisor">The code behind the Supervisor</h2>
+<p>Step B builds and hosts the Supervisor from C# source. The C# tab shows the exact repository code; the Python tab shows the equivalent Microsoft Agent Framework hosting pattern for readers who work in Python.</p>
+<div class="code-tabs"><div role="tablist" aria-label="Programming language"><button type="button" role="tab" id="tabs3-csharp-tab" aria-controls="tabs3-csharp" aria-selected="true" tabindex="0" data-lang="csharp">C#</button><button type="button" role="tab" id="tabs3-python-tab" aria-controls="tabs3-python" aria-selected="false" tabindex="-1" data-lang="python">Python</button></div><div role="tabpanel" id="tabs3-csharp" aria-labelledby="tabs3-csharp-tab" data-lang="csharp" tabindex="0"><p class="panel-title">C#: deployed Supervisor (repository excerpt)</p><p class="panel-note">Verbatim excerpt from src/Jaws.Supervisor.Host/Program.cs, the code the installer builds. Not a standalone program.</p><pre><code class="language-csharp">AIAgent supervisor = new AIProjectClient(endpoint, credential)
+    .AsAIAgent(
+        model: model,
+        instructions: instructions,
+        name: &quot;jaws-supervisor&quot;,
+        description: &quot;JAWS Supervisor hosted runtime: read-only initial deployment.&quot;);
+
+// Register the routing and approval policy as live agent middleware. Defining
+// these handlers without adding them to the AIAgent pipeline leaves hosted tool
+// selection model-dependent and cannot enforce the native-approval contract.
+supervisor = supervisor.AsBuilder()
+    .Use(
+        FoundryToolboxCallMetadata.ForwardBeforeRun,
+        FoundryToolboxCallMetadata.ForwardBeforeStreamingRun)
+    .Build();</code></pre></div><div role="tabpanel" id="tabs3-python" aria-labelledby="tabs3-python-tab" data-lang="python" tabindex="0"><p class="panel-title">Python: hosting pattern (educational reference)</p><p class="panel-note">Educational reference only, not the deployed Supervisor. It has no JAWS toolbox, approval or OBO logic. Requires agent-framework-foundry and azure-identity. <a href="assets/examples/step_b_python_host_reference.py" download>Download step_b_python_host_reference.py</a></p><pre><code class="language-python">&quot;&quot;&quot;Educational hosting reference, NOT the deployed JAWS Supervisor.
+
+Based on Microsoft Agent Framework&#x27;s Foundry hosting pattern. This example has
+no JAWS toolbox, approval, OBO, receipt or deployment implementation. Starting a
+host and sending requests requires separate authorization and can incur usage.
+Dependencies: agent-framework-foundry and azure-identity (not auto-installed).
+&quot;&quot;&quot;
+import os
+from urllib.parse import urlparse
+
+
+def main():
+    endpoint = os.environ[&quot;FOUNDRY_PROJECT_ENDPOINT&quot;]
+    model = os.environ[&quot;AZURE_AI_MODEL_DEPLOYMENT_NAME&quot;]
+    client_id = os.environ[&quot;FOUNDRY_AGENT_INSTANCE_CLIENT_ID&quot;]
+    parsed = urlparse(endpoint)
+    if parsed.scheme != &quot;https&quot; or not parsed.hostname or not model or not client_id:
+        raise ValueError(&quot;HTTPS project endpoint, model and explicit identity are required&quot;)
+
+    # Import only when intentionally starting the reference host.
+    from agent_framework import Agent
+    from agent_framework.foundry import FoundryChatClient, ResponsesHostServer
+    from azure.identity import ManagedIdentityCredential
+
+    # Workload identity is explicit. This is not delegated-user authorization.
+    credential = ManagedIdentityCredential(client_id=client_id)
+    agent = Agent(
+        client=FoundryChatClient(
+            project_endpoint=endpoint,
+            model=model,
+            credential=credential,
+        ),
+        instructions=&quot;Describe your configured capabilities accurately. No tools are configured.&quot;,
+        default_options={&quot;store&quot;: False},
+    )
+    ResponsesHostServer(agent=agent, history_source=&quot;agent_server&quot;).run()
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre></div></div>
+<h2 id="how-to-verify">How to verify</h2>
+<p>Run the independent, read-only check. It reads live Azure state and makes no changes:</p>
+<pre><code class="language-powershell">.\installer\Test-JawsInstallationStep.ps1 -Step B -EnvironmentName $EnvironmentName
+</code></pre>
+<p><strong>Expected:</strong> <code>STEP-B ACCEPTANCE PASS</code>. A foundation-only PASS is not full platform acceptance.</p>
+<p>In code, read the acceptance receipt <code>installer\.local\jaws-step-b-acceptance.&lt;environment&gt;.generated.json</code> (also printed after <code>Evidence:</code>). Choose C# or Python; your choice is remembered on every page:</p>
+<div class="code-tabs"><div role="tablist" aria-label="Programming language"><button type="button" role="tab" id="tabs4-csharp-tab" aria-controls="tabs4-csharp" aria-selected="true" tabindex="0" data-lang="csharp">C#</button><button type="button" role="tab" id="tabs4-python-tab" aria-controls="tabs4-python" aria-selected="false" tabindex="-1" data-lang="python">Python</button></div><div role="tabpanel" id="tabs4-csharp" aria-labelledby="tabs4-csharp-tab" data-lang="csharp" tabindex="0"><p class="panel-title">C#: read a milestone receipt</p><p class="panel-note">.NET 10 file-based app. <a href="assets/examples/ReadMilestoneReceipt.cs" download>Download ReadMilestoneReceipt.cs</a></p><p class="panel-run">Run: <code>dotnet run ReadMilestoneReceipt.cs -- &lt;receipt.generated.json&gt;</code></p><pre><code class="language-csharp">// .NET file-based app: dotnet run ReadMilestoneReceipt.cs -- &lt;installer/.local/jaws-step-&lt;x&gt;-acceptance.&lt;environment&gt;.generated.json&gt;
+// Reads a JAWS milestone receipt (Steps B to I). Read-only: it never approves,
+// edits a receipt or starts the next step.
+using System.Text.Json;
+
+if (args.Length != 1)
+{
+    Console.Error.WriteLine(&quot;Provide the milestone receipt JSON path.&quot;);
+    return 2;
+}
+
+try
+{
+    using var receipt = JsonDocument.Parse(File.ReadAllText(args[0]));
+    var root = receipt.RootElement;
+    var result = root.GetProperty(&quot;Result&quot;).GetString();
+    Console.WriteLine($&quot;Result: {result}&quot;);
+    // Optional fields differ by step; print the ones this receipt contains.
+    foreach (var name in new[] { &quot;EnvironmentName&quot;, &quot;LiveIncident&quot;, &quot;SecondConversationRecorded&quot;, &quot;CustomerInstallationAccepted&quot; })
+    {
+        if (root.TryGetProperty(name, out var value))
+            Console.WriteLine($&quot;{name}: {(value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText())}&quot;);
+    }
+    return result == &quot;PASS&quot; ? 0 : 1;
+}
+catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException)
+{
+    Console.Error.WriteLine($&quot;Cannot read milestone receipt: {error.Message}&quot;);
+    return 2;
+}</code></pre></div><div role="tabpanel" id="tabs4-python" aria-labelledby="tabs4-python-tab" data-lang="python" tabindex="0"><p class="panel-title">Python: read a milestone receipt</p><p class="panel-note">Python 3 standard library. <a href="assets/examples/read_milestone_receipt.py" download>Download read_milestone_receipt.py</a></p><p class="panel-run">Run: <code>python read_milestone_receipt.py &lt;receipt.generated.json&gt;</code></p><pre><code class="language-python">&quot;&quot;&quot;Python 3 counterpart of ReadMilestoneReceipt.cs.
+
+python read_milestone_receipt.py &lt;installer/.local/jaws-step-&lt;x&gt;-acceptance.&lt;environment&gt;.generated.json&gt;
+Reads a JAWS milestone receipt (Steps B to I). Read-only: it never approves,
+edits a receipt or starts the next step.
+&quot;&quot;&quot;
+import json
+import sys
+from pathlib import Path
+
+OPTIONAL_FIELDS = (&quot;EnvironmentName&quot;, &quot;LiveIncident&quot;, &quot;SecondConversationRecorded&quot;, &quot;CustomerInstallationAccepted&quot;)
+
+
+def main():
+    if len(sys.argv) != 2:
+        print(&quot;Provide the milestone receipt JSON path.&quot;, file=sys.stderr)
+        return 2
+    try:
+        receipt = json.loads(Path(sys.argv[1]).read_text(encoding=&quot;utf-8-sig&quot;))
+        result = receipt[&quot;Result&quot;]
+        print(f&quot;Result: {result}&quot;)
+        # Optional fields differ by step; print the ones this receipt contains.
+        for name in OPTIONAL_FIELDS:
+            if name in receipt:
+                value = receipt[name]
+                print(f&quot;{name}: {value if isinstance(value, str) else json.dumps(value)}&quot;)
+        return 0 if result == &quot;PASS&quot; else 1
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f&quot;Cannot read milestone receipt: {error}&quot;, file=sys.stderr)
+        return 2
+
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main())</code></pre></div></div>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<ul>
+<li>Foundation, private network, data stores, capability host and Supervisor all pass live checks.</li>
+<li>The independent check reports <code>STEP-B ACCEPTANCE PASS</code>.</li>
+<li>Rerunning the same command makes no unintended changes.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Name conflict or quota unavailable</td>
+<td>Before approval, choose <strong>Review</strong> to change names or the model, or rerun with <code>-ReviewTarget -PrepareOnly</code>. Approved or deployed targets cannot be renamed.</td>
+</tr>
+<tr>
+<td>Network, DNS or timeout error</td>
+<td>Choose <strong>Resume</strong> after the connection recovers. JAWS rechecks saved state before retrying any write.</td>
+</tr>
+<tr>
+<td>A conflicting private DNS zone is already linked to the installer network</td>
+<td>The installation stops. Removing old links needs separate approval; see <a href="troubleshooting.html#clean-start">Troubleshooting</a>.</td>
+</tr>
+<tr>
+<td>Resources installed but the next-command handoff failed</td>
+<td><code>.\installer\Install-Jaws.ps1 -HandoffOnly -EnvironmentName $EnvironmentName</code> revalidates and reprints the next command without reinstalling.</td>
+</tr>
+<tr>
+<td>Provider credentials rejected</td>
+<td>Choose <strong>Retry</strong> and re-enter them, or <strong>Skip</strong> the provider for now.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Stop charges or start again:</strong> see <a href="troubleshooting.html#uninstall">Uninstall an environment</a>.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="step-a.html"><small>Previous</small>Step A: Prerequisites and detection</a><a class="next" href="step-c.html"><small>Next</small>Step C: Supervisor to Planner delegation</a></nav>
+</div>
+</main>
+</div>
+<footer class="site-footer"><div class="footer-inner"><span><strong>JAWS</strong> Installation Tutorial, public-network edition</span><nav aria-label="Footer"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="troubleshooting.html">Troubleshooting</a></nav><span>Licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</span></div></footer>
+<script src="assets/jaws.js"></script>
+</body>
+</html>

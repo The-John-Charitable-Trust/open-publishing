@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="JAWS Step I: have the Remediation agent plan one ServiceNow incident, create it through the Supervisor after approval, and retrieve it from a second conversation.">
+<title>Step I: Incident workflow | JAWS Installation Tutorial</title>
+<link rel="stylesheet" href="assets/jaws.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+<a class="brand" href="index.html">JAWS <span>Installation Tutorial</span></a>
+<nav aria-label="Main"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="step-a.html" aria-current="page">Steps A to I</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+</header>
+<div class="layout">
+<aside class="sidebar" aria-label="Tutorial pages">
+<h2>Overview</h2>
+<a href="index.html">Start here</a>
+<a href="concept-of-operations.html">Concept of Operations</a>
+<a href="quick-start.html">Quick Start</a>
+<h2>Installation steps</h2>
+<a href="step-a.html"><span class="letter">A</span>Prerequisites and detection</a>
+<a href="step-b.html"><span class="letter">B</span>Foundation and private network</a>
+<a href="step-c.html"><span class="letter">C</span>Supervisor to Planner delegation</a>
+<a href="step-d.html"><span class="letter">D</span>VM specialist and browser</a>
+<a href="step-e.html"><span class="letter">E</span>Microsoft Teams channel</a>
+<a href="step-f.html"><span class="letter">F</span>Observability and remediation</a>
+<a href="step-g.html"><span class="letter">G</span>Provider verification</a>
+<a href="step-h.html"><span class="letter">H</span>Approved VM change</a>
+<a href="step-i.html" aria-current="page"><span class="letter">I</span>Incident workflow</a>
+<h2>Reference</h2>
+<a href="troubleshooting.html">Troubleshooting and uninstall</a>
+</aside>
+<main id="content">
+<div class="content">
+<nav class="progress" aria-label="Tutorial progress"><ol><li class="done"><a href="concept-of-operations.html" title="Concept of Operations">ConOps</a></li><li class="done"><a href="quick-start.html" title="Quick Start">Quick Start</a></li><li class="done"><a href="step-a.html" title="Step A: Prerequisites and detection">A</a></li><li class="done"><a href="step-b.html" title="Step B: Foundation and private network">B</a></li><li class="done"><a href="step-c.html" title="Step C: Supervisor to Planner delegation">C</a></li><li class="done"><a href="step-d.html" title="Step D: VM specialist and browser">D</a></li><li class="done"><a href="step-e.html" title="Step E: Microsoft Teams channel">E</a></li><li class="done"><a href="step-f.html" title="Step F: Observability and remediation">F</a></li><li class="done"><a href="step-g.html" title="Step G: Provider verification">G</a></li><li class="done"><a href="step-h.html" title="Step H: Approved VM change">H</a></li><li class="current"><a href="step-i.html" title="Step I: Incident workflow" aria-current="step">I</a></li></ol></nav>
+<p class="eyebrow">Step I of I</p>
+<h1 id="step-i-incident-workflow">Step I: Incident workflow</h1>
+<div class="glance">
+<p>At a glance</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Purpose</strong></td>
+<td>Prove the incident workflow: the Remediation agent plans one ServiceNow incident, the Supervisor creates it only after your approval, and two separate Supervisor conversations retrieve it.</td>
+</tr>
+<tr>
+<td><strong>Before you start</strong></td>
+<td><a href="step-h.html">Step H</a> accepted (and Steps E, F and G). ServiceNow configured.</td>
+</tr>
+<tr>
+<td><strong>Run</strong></td>
+<td>Validate, the approved conversation, Record, Verify, then Accept (commands below).</td>
+</tr>
+<tr>
+<td><strong>Expected result</strong></td>
+<td><code>STEP-I ACCEPTANCE PASS</code> with <code>Live incident: true</code> and <code>Second conversation recorded: true</code>.</td>
+</tr>
+<tr>
+<td><strong>Creates Azure resources?</strong></td>
+<td>No. It creates one bounded incident in ServiceNow, only after your approval.</td>
+</tr>
+<tr>
+<td><strong>If it fails</strong></td>
+<td>Check the error code below and rerun the failed command. See <a href="#troubleshooting">Troubleshooting</a>.</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<h2 id="what-this-step-does">What this step does</h2>
+<ul>
+<li>Validate checks Azure CLI and sign-in, the subscription, private Foundry DNS, Supervisor reachability, the specialist catalog, the ServiceNow configuration and the accepted receipts from Steps E to H. It makes no Azure writes.</li>
+<li>You ask the Supervisor to have the Remediation agent plan a bounded ServiceNow incident. You review the exact target, parameters, correlation ID and action hash in the platform's approval request and approve it. The Supervisor, not an installer script, then calls <code>servicenow_incident_create</code>.</li>
+<li>Two different Supervisor sessions then retrieve the incident through the Observability agent and <code>servicenow_incident_get</code>. ServiceNow, not model memory, is the system of record.</li>
+</ul>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li>Steps E, F, G and H accepted.</li>
+<li>Read access to the resources checked by Validate, and permission to invoke the Supervisor.</li>
+<li>A ServiceNow integration user allowed to create and read the bounded incident.</li>
+</ul>
+<h2 id="commands">Commands</h2>
+<p><strong>1. Validate.</strong></p>
+<pre><code class="language-powershell">.\installer\Install-JawsStepI.ps1 -Mode Validate -EnvironmentName $EnvironmentName
+</code></pre>
+<p><strong>2. Run the approved conversation.</strong> In the Supervisor, ask the Remediation agent to plan a bounded Step I ServiceNow incident and approve the request. Export the conversation transcript.</p>
+<p><strong>3. Record, verify and accept.</strong></p>
+<pre><code class="language-powershell">.\installer\Record-JawsStepILive.ps1 -EnvironmentName $EnvironmentName `
+  -ConversationId '&lt;conversation-id&gt;' -TranscriptPath '&lt;exported-transcript-path&gt;' `
+  -AcknowledgeRuntimeAgentEvidence
+.\installer\Test-JawsStepILive.ps1 -Mode Verify -EnvironmentName $EnvironmentName `
+  -AcknowledgeInferenceCharges
+.\installer\Install-JawsStepI.ps1 -Mode Accept -EnvironmentName $EnvironmentName
+</code></pre>
+<h2 id="expected-result">Expected result</h2>
+<p><code>STEP-I ACCEPTANCE PASS</code>, <code>Live incident: true</code>, <code>Second conversation recorded: true</code> and <code>Next step: none</code>. Evidence is saved to <code>installer\.local\jaws-step-i-acceptance.&lt;environment&gt;.generated.json</code>.</p>
+<p>The output also shows <code>Customer installation accepted: false</code> and <code>FedRAMP Moderate: false</code>. These flags stay false until a separate customer acceptance and compliance review are recorded; a functional PASS is not a compliance authorization.</p>
+<h2 id="how-to-verify">How to verify</h2>
+<p>Open the incident in ServiceNow using the incident number recorded in the evidence file and confirm its correlation ID matches. Rerun the read-only checks at any time; they make no Azure writes:</p>
+<pre><code class="language-powershell">.\installer\Install-JawsStepI.ps1 -Mode Validate -EnvironmentName $EnvironmentName
+</code></pre>
+<p>In code, read the acceptance receipt <code>installer\.local\jaws-step-i-acceptance.&lt;environment&gt;.generated.json</code> (also printed after <code>Evidence:</code>). Choose C# or Python; your choice is remembered on every page:</p>
+<div class="code-tabs"><div role="tablist" aria-label="Programming language"><button type="button" role="tab" id="tabs12-csharp-tab" aria-controls="tabs12-csharp" aria-selected="true" tabindex="0" data-lang="csharp">C#</button><button type="button" role="tab" id="tabs12-python-tab" aria-controls="tabs12-python" aria-selected="false" tabindex="-1" data-lang="python">Python</button></div><div role="tabpanel" id="tabs12-csharp" aria-labelledby="tabs12-csharp-tab" data-lang="csharp" tabindex="0"><p class="panel-title">C#: read a milestone receipt</p><p class="panel-note">.NET 10 file-based app. <a href="assets/examples/ReadMilestoneReceipt.cs" download>Download ReadMilestoneReceipt.cs</a></p><p class="panel-run">Run: <code>dotnet run ReadMilestoneReceipt.cs -- &lt;receipt.generated.json&gt;</code></p><pre><code class="language-csharp">// .NET file-based app: dotnet run ReadMilestoneReceipt.cs -- &lt;installer/.local/jaws-step-&lt;x&gt;-acceptance.&lt;environment&gt;.generated.json&gt;
+// Reads a JAWS milestone receipt (Steps B to I). Read-only: it never approves,
+// edits a receipt or starts the next step.
+using System.Text.Json;
+
+if (args.Length != 1)
+{
+    Console.Error.WriteLine(&quot;Provide the milestone receipt JSON path.&quot;);
+    return 2;
+}
+
+try
+{
+    using var receipt = JsonDocument.Parse(File.ReadAllText(args[0]));
+    var root = receipt.RootElement;
+    var result = root.GetProperty(&quot;Result&quot;).GetString();
+    Console.WriteLine($&quot;Result: {result}&quot;);
+    // Optional fields differ by step; print the ones this receipt contains.
+    foreach (var name in new[] { &quot;EnvironmentName&quot;, &quot;LiveIncident&quot;, &quot;SecondConversationRecorded&quot;, &quot;CustomerInstallationAccepted&quot; })
+    {
+        if (root.TryGetProperty(name, out var value))
+            Console.WriteLine($&quot;{name}: {(value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText())}&quot;);
+    }
+    return result == &quot;PASS&quot; ? 0 : 1;
+}
+catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException)
+{
+    Console.Error.WriteLine($&quot;Cannot read milestone receipt: {error.Message}&quot;);
+    return 2;
+}</code></pre></div><div role="tabpanel" id="tabs12-python" aria-labelledby="tabs12-python-tab" data-lang="python" tabindex="0"><p class="panel-title">Python: read a milestone receipt</p><p class="panel-note">Python 3 standard library. <a href="assets/examples/read_milestone_receipt.py" download>Download read_milestone_receipt.py</a></p><p class="panel-run">Run: <code>python read_milestone_receipt.py &lt;receipt.generated.json&gt;</code></p><pre><code class="language-python">&quot;&quot;&quot;Python 3 counterpart of ReadMilestoneReceipt.cs.
+
+python read_milestone_receipt.py &lt;installer/.local/jaws-step-&lt;x&gt;-acceptance.&lt;environment&gt;.generated.json&gt;
+Reads a JAWS milestone receipt (Steps B to I). Read-only: it never approves,
+edits a receipt or starts the next step.
+&quot;&quot;&quot;
+import json
+import sys
+from pathlib import Path
+
+OPTIONAL_FIELDS = (&quot;EnvironmentName&quot;, &quot;LiveIncident&quot;, &quot;SecondConversationRecorded&quot;, &quot;CustomerInstallationAccepted&quot;)
+
+
+def main():
+    if len(sys.argv) != 2:
+        print(&quot;Provide the milestone receipt JSON path.&quot;, file=sys.stderr)
+        return 2
+    try:
+        receipt = json.loads(Path(sys.argv[1]).read_text(encoding=&quot;utf-8-sig&quot;))
+        result = receipt[&quot;Result&quot;]
+        print(f&quot;Result: {result}&quot;)
+        # Optional fields differ by step; print the ones this receipt contains.
+        for name in OPTIONAL_FIELDS:
+            if name in receipt:
+                value = receipt[name]
+                print(f&quot;{name}: {value if isinstance(value, str) else json.dumps(value)}&quot;)
+        return 0 if result == &quot;PASS&quot; else 1
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f&quot;Cannot read milestone receipt: {error}&quot;, file=sys.stderr)
+        return 2
+
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main())</code></pre></div></div>
+<p>To confirm the incident directly in ServiceNow by its correlation ID (read-only):</p>
+<div class="code-tabs"><div role="tablist" aria-label="Programming language"><button type="button" role="tab" id="tabs13-csharp-tab" aria-controls="tabs13-csharp" aria-selected="true" tabindex="0" data-lang="csharp">C#</button><button type="button" role="tab" id="tabs13-python-tab" aria-controls="tabs13-python" aria-selected="false" tabindex="-1" data-lang="python">Python</button></div><div role="tabpanel" id="tabs13-csharp" aria-labelledby="tabs13-csharp-tab" data-lang="csharp" tabindex="0"><p class="panel-title">C#: look up the incident</p><p class="panel-note">.NET 10 file-based app. Set SERVICENOW_URL, SERVICENOW_CLIENT_ID, SERVICENOW_CLIENT_SECRET and JAWS_CORRELATION_ID. <a href="assets/examples/ReadServiceNowIncident.cs" download>Download ReadServiceNowIncident.cs</a></p><p class="panel-run">Run: <code>dotnet run ReadServiceNowIncident.cs</code></p><pre><code class="language-csharp">// .NET file-based app: dotnet run ReadServiceNowIncident.cs
+// Reads the Step I incident from ServiceNow by its JAWS correlation ID, using the
+// same contract as the JAWS ServiceNow tools: OAuth client credentials at
+// /oauth_token.do, then a GET on the Table API. Read-only: it never creates or
+// updates an incident. Never print or log the token or client secret.
+// Environment: SERVICENOW_URL (https://&lt;instance&gt;.service-now.com/),
+// SERVICENOW_CLIENT_ID, SERVICENOW_CLIENT_SECRET, JAWS_CORRELATION_ID.
+using System.Net.Http.Headers;
+using System.Text.Json;
+
+string Require(string name) =&gt; Environment.GetEnvironmentVariable(name) is { Length: &gt; 0 } value
+    ? value : throw new InvalidOperationException($&quot;Set {name}.&quot;);
+
+var baseUri = new Uri(Require(&quot;SERVICENOW_URL&quot;));
+if (baseUri.Scheme != Uri.UriSchemeHttps) throw new InvalidOperationException(&quot;SERVICENOW_URL must use HTTPS.&quot;);
+using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(30) };
+
+using var tokenRequest = new HttpRequestMessage(HttpMethod.Post, new Uri(baseUri, &quot;/oauth_token.do&quot;))
+{
+    Content = new FormUrlEncodedContent(new Dictionary&lt;string, string&gt;
+    {
+        [&quot;grant_type&quot;] = &quot;client_credentials&quot;,
+        [&quot;client_id&quot;] = Require(&quot;SERVICENOW_CLIENT_ID&quot;),
+        [&quot;client_secret&quot;] = Require(&quot;SERVICENOW_CLIENT_SECRET&quot;),
+    }),
+};
+using var tokenResponse = await http.SendAsync(tokenRequest);
+tokenResponse.EnsureSuccessStatusCode();
+using var tokenJson = JsonDocument.Parse(await tokenResponse.Content.ReadAsStringAsync());
+var accessToken = tokenJson.RootElement.GetProperty(&quot;access_token&quot;).GetString();
+
+var query = Uri.EscapeDataString($&quot;correlation_id={Require(&quot;JAWS_CORRELATION_ID&quot;)}&quot;);
+using var lookup = new HttpRequestMessage(HttpMethod.Get,
+    new Uri(baseUri, $&quot;/api/now/table/incident?sysparm_limit=1&amp;sysparm_fields=number,short_description,correlation_id&amp;sysparm_query={query}&quot;));
+lookup.Headers.Authorization = new AuthenticationHeaderValue(&quot;Bearer&quot;, accessToken);
+using var response = await http.SendAsync(lookup);
+response.EnsureSuccessStatusCode();
+using var incidents = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+foreach (var incident in incidents.RootElement.GetProperty(&quot;result&quot;).EnumerateArray())
+    Console.WriteLine($&quot;{incident.GetProperty(&quot;number&quot;).GetString()}: {incident.GetProperty(&quot;short_description&quot;).GetString()}&quot;);</code></pre></div><div role="tabpanel" id="tabs13-python" aria-labelledby="tabs13-python-tab" data-lang="python" tabindex="0"><p class="panel-title">Python: look up the incident</p><p class="panel-note">Python 3 standard library. Same environment variables. <a href="assets/examples/read_servicenow_incident.py" download>Download read_servicenow_incident.py</a></p><p class="panel-run">Run: <code>python read_servicenow_incident.py</code></p><pre><code class="language-python">&quot;&quot;&quot;Python 3 counterpart of ReadServiceNowIncident.cs (standard library only).
+
+Reads the Step I incident from ServiceNow by its JAWS correlation ID, using the
+same contract as the JAWS ServiceNow tools: OAuth client credentials at
+/oauth_token.do, then a GET on the Table API. Read-only: it never creates or
+updates an incident. Never print or log the token or client secret.
+Environment: SERVICENOW_URL (https://&lt;instance&gt;.service-now.com/),
+SERVICENOW_CLIENT_ID, SERVICENOW_CLIENT_SECRET, JAWS_CORRELATION_ID.
+&quot;&quot;&quot;
+import json
+import os
+from urllib.parse import quote, urlencode, urljoin, urlparse
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def require(name):
+    value = os.environ.get(name)
+    if not value:
+        raise SystemExit(f&quot;Set {name}.&quot;)
+    return value
+
+
+def main():
+    base_url = require(&quot;SERVICENOW_URL&quot;)
+    if urlparse(base_url).scheme != &quot;https&quot;:
+        raise SystemExit(&quot;SERVICENOW_URL must use HTTPS.&quot;)
+    opener = build_opener(NoRedirect())
+
+    form = urlencode({
+        &quot;grant_type&quot;: &quot;client_credentials&quot;,
+        &quot;client_id&quot;: require(&quot;SERVICENOW_CLIENT_ID&quot;),
+        &quot;client_secret&quot;: require(&quot;SERVICENOW_CLIENT_SECRET&quot;),
+    }).encode()
+    token_request = Request(urljoin(base_url, &quot;/oauth_token.do&quot;), data=form, method=&quot;POST&quot;,
+                            headers={&quot;Content-Type&quot;: &quot;application/x-www-form-urlencoded&quot;})
+    with opener.open(token_request, timeout=30) as response:
+        access_token = json.load(response)[&quot;access_token&quot;]
+
+    query = quote(f&quot;correlation_id={require(&#x27;JAWS_CORRELATION_ID&#x27;)}&quot;, safe=&quot;&quot;)
+    lookup = Request(
+        urljoin(base_url, &quot;/api/now/table/incident?sysparm_limit=1&quot;
+                f&quot;&amp;sysparm_fields=number,short_description,correlation_id&amp;sysparm_query={query}&quot;),
+        headers={&quot;Authorization&quot;: f&quot;Bearer {access_token}&quot;, &quot;Accept&quot;: &quot;application/json&quot;})
+    with opener.open(lookup, timeout=30) as response:
+        for incident in json.load(response)[&quot;result&quot;]:
+            print(f&quot;{incident[&#x27;number&#x27;]}: {incident[&#x27;short_description&#x27;]}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre></div></div>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<ul>
+<li>Steps E to H each have a PASS receipt and the catalog still matches.</li>
+<li>The Remediation agent planned one bounded incident, and the Supervisor created it only after platform approval.</li>
+<li>Two separate Supervisor sessions retrieved the incident through Observability and the ServiceNow read tool.</li>
+<li>No installer component can approve or execute the action.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning and action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JAWS-STEP-I-002</code></td>
+<td>A required earlier acceptance is missing. Accept Steps E to H first.</td>
+</tr>
+<tr>
+<td><code>JAWS-STEP-I-RECORD-003</code></td>
+<td>The transcript does not show agent planning, platform approval and agent execution. Run a new conversation and approve in the platform request.</td>
+</tr>
+<tr>
+<td><code>JAWS-STEP-I-024</code></td>
+<td>Accept found no verified live incident evidence. Run Record and Verify first.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Live evidence becomes stale if Step H, the integration configuration, the catalog or the Step B receipt changes; rerun the live steps in that case. More help: <a href="troubleshooting.html">Troubleshooting and uninstall</a>.</p>
+<p><strong>Stop charges or start again:</strong> see <a href="troubleshooting.html#uninstall">Uninstall an environment</a>.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="step-h.html"><small>Previous</small>Step H: Approved VM change</a><a class="next" href="troubleshooting.html"><small>Next</small>Troubleshooting and uninstall</a></nav>
+</div>
+</main>
+</div>
+<footer class="site-footer"><div class="footer-inner"><span><strong>JAWS</strong> Installation Tutorial, public-network edition</span><nav aria-label="Footer"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="troubleshooting.html">Troubleshooting</a></nav><span>Licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</span></div></footer>
+<script src="assets/jaws.js"></script>
+</body>
+</html>

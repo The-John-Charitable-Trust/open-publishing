@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="JAWS Step E: publish the Supervisor to Microsoft Teams and record a real Teams reply.">
+<title>Step E: Microsoft Teams channel | JAWS Installation Tutorial</title>
+<link rel="stylesheet" href="assets/jaws.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+<a class="brand" href="index.html">JAWS <span>Installation Tutorial</span></a>
+<nav aria-label="Main"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="step-a.html" aria-current="page">Steps A to I</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+</header>
+<div class="layout">
+<aside class="sidebar" aria-label="Tutorial pages">
+<h2>Overview</h2>
+<a href="index.html">Start here</a>
+<a href="concept-of-operations.html">Concept of Operations</a>
+<a href="quick-start.html">Quick Start</a>
+<h2>Installation steps</h2>
+<a href="step-a.html"><span class="letter">A</span>Prerequisites and detection</a>
+<a href="step-b.html"><span class="letter">B</span>Foundation and private network</a>
+<a href="step-c.html"><span class="letter">C</span>Supervisor to Planner delegation</a>
+<a href="step-d.html"><span class="letter">D</span>VM specialist and browser</a>
+<a href="step-e.html" aria-current="page"><span class="letter">E</span>Microsoft Teams channel</a>
+<a href="step-f.html"><span class="letter">F</span>Observability and remediation</a>
+<a href="step-g.html"><span class="letter">G</span>Provider verification</a>
+<a href="step-h.html"><span class="letter">H</span>Approved VM change</a>
+<a href="step-i.html"><span class="letter">I</span>Incident workflow</a>
+<h2>Reference</h2>
+<a href="troubleshooting.html">Troubleshooting and uninstall</a>
+</aside>
+<main id="content">
+<div class="content">
+<nav class="progress" aria-label="Tutorial progress"><ol><li class="done"><a href="concept-of-operations.html" title="Concept of Operations">ConOps</a></li><li class="done"><a href="quick-start.html" title="Quick Start">Quick Start</a></li><li class="done"><a href="step-a.html" title="Step A: Prerequisites and detection">A</a></li><li class="done"><a href="step-b.html" title="Step B: Foundation and private network">B</a></li><li class="done"><a href="step-c.html" title="Step C: Supervisor to Planner delegation">C</a></li><li class="done"><a href="step-d.html" title="Step D: VM specialist and browser">D</a></li><li class="current"><a href="step-e.html" title="Step E: Microsoft Teams channel" aria-current="step">E</a></li><li class="todo"><a href="step-f.html" title="Step F: Observability and remediation">F</a></li><li class="todo"><a href="step-g.html" title="Step G: Provider verification">G</a></li><li class="todo"><a href="step-h.html" title="Step H: Approved VM change">H</a></li><li class="todo"><a href="step-i.html" title="Step I: Incident workflow">I</a></li></ol></nav>
+<p class="eyebrow">Step E of I</p>
+<h1 id="step-e-microsoft-teams-channel">Step E: Microsoft Teams channel</h1>
+<div class="glance">
+<p>At a glance</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Purpose</strong></td>
+<td>Let operators talk to the Supervisor in Microsoft Teams, and prove it with a real Teams reply.</td>
+</tr>
+<tr>
+<td><strong>Before you start</strong></td>
+<td><a href="step-d.html">Step D</a> accepted. Signed in to Azure CLI as a Microsoft Entra <strong>user</strong> (not a service principal) in the tenant that owns both the subscription and Teams.</td>
+</tr>
+<tr>
+<td><strong>Run</strong></td>
+<td>Validate, then Install (which guides you through the live reply), then Accept.</td>
+</tr>
+<tr>
+<td><strong>Expected result</strong></td>
+<td><code>STEP-E ACCEPTANCE PASS</code> and <code>Teams reply recorded: true</code>.</td>
+</tr>
+<tr>
+<td><strong>Creates Azure resources?</strong></td>
+<td>Yes: an Azure Bot with a Teams channel, and the Supervisor's Microsoft 365 publication.</td>
+</tr>
+<tr>
+<td><strong>If it fails</strong></td>
+<td>Rerun the same Install command to resume. See <a href="#troubleshooting">Troubleshooting</a>.</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<h2 id="what-this-step-does">What this step does</h2>
+<ul>
+<li>Publishes <strong>only the Supervisor</strong> to Microsoft Teams. Specialist agents stay unpublished.</li>
+<li>Deploys an Azure Bot with public network access disabled and a Teams channel that points to the Supervisor's Microsoft 365 endpoint.</li>
+<li>Uses the <strong>Shared</strong> publish scope (the portal's "Just you" option). It does not submit the agent for tenant-wide admin approval. The users you name receive the project-scoped <strong>Foundry User</strong> role and open the publication's share link.</li>
+<li>Versions the Teams package as <code>1.0.&lt;Supervisor version&gt;</code>, so a republish after a Supervisor upgrade cannot leave conversations on an old version.</li>
+</ul>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li>Step D accepted. The <code>Microsoft.BotService</code> provider registered.</li>
+<li><strong>Foundry User</strong> on the project, <strong>Contributor</strong> on the JAWS resource group, and permission to assign the Foundry User role at project scope and look up users in Entra ID.</li>
+<li>Your Teams app policy and licensing must allow the users to use the app.</li>
+</ul>
+<h2 id="commands">Commands</h2>
+<p><strong>1. Validate (read-only).</strong></p>
+<pre><code class="language-powershell">.\installer\Install-JawsStepE.ps1 -Mode Validate -EnvironmentName $EnvironmentName -NonInteractive
+</code></pre>
+<p><strong>2. Install and record a live reply.</strong> Replace the user list with the work accounts that should use JAWS:</p>
+<pre><code class="language-powershell">.\installer\Install-JawsStepE.ps1 -Mode Install -EnvironmentName $EnvironmentName `
+  -Experience Recommended -PublishToUsers operator1@contoso.com,operator2@contoso.com `
+  -AcknowledgeStepEInstall
+</code></pre>
+<p>After publishing, the installer enters <strong>guided acceptance</strong>. It prints a one-time challenge such as <code>Reply with exactly: JAWS_STEP_E_LIVE_PASS &lt;nonce&gt;</code>. Open JAWS in Teams (Microsoft Edge works well), sign in with your work account, send the challenge, then paste the Supervisor's actual reply and the conversation URL when the installer asks. The installer records and verifies it; no separate recording command is needed.</p>
+<p><code>-TeamsTenantId</code> is optional. It defaults to the subscription's tenant and, if given, must match it exactly.</p>
+<p><strong>3. Accept.</strong> If you paused before accepting, run:</p>
+<pre><code class="language-powershell">.\installer\Install-JawsStepE.ps1 -Mode Accept -EnvironmentName $EnvironmentName
+</code></pre>
+<h2 id="expected-result">Expected result</h2>
+<p><code>STEP-E ACCEPTANCE PASS</code>, <code>Teams reply recorded: true</code>, <code>Specialists published: false</code> and <code>Next step: Step F Validate</code>. Acceptance offers Step F Validate with a default of No; it does not install Step F.</p>
+<h2 id="how-to-verify">How to verify</h2>
+<p>Open a <strong>new</strong> Teams conversation with JAWS and ask a simple question. Re-run the read-only check at any time:</p>
+<pre><code class="language-powershell">.\installer\Test-JawsInstallationStep.ps1 -Step E -EnvironmentName $EnvironmentName
+</code></pre>
+<p>In code, read the acceptance receipt <code>installer\.local\jaws-step-e-acceptance.&lt;environment&gt;.generated.json</code> (also printed after <code>Evidence:</code>). Choose C# or Python; your choice is remembered on every page:</p>
+<div class="code-tabs"><div role="tablist" aria-label="Programming language"><button type="button" role="tab" id="tabs7-csharp-tab" aria-controls="tabs7-csharp" aria-selected="true" tabindex="0" data-lang="csharp">C#</button><button type="button" role="tab" id="tabs7-python-tab" aria-controls="tabs7-python" aria-selected="false" tabindex="-1" data-lang="python">Python</button></div><div role="tabpanel" id="tabs7-csharp" aria-labelledby="tabs7-csharp-tab" data-lang="csharp" tabindex="0"><p class="panel-title">C#: read a milestone receipt</p><p class="panel-note">.NET 10 file-based app. <a href="assets/examples/ReadMilestoneReceipt.cs" download>Download ReadMilestoneReceipt.cs</a></p><p class="panel-run">Run: <code>dotnet run ReadMilestoneReceipt.cs -- &lt;receipt.generated.json&gt;</code></p><pre><code class="language-csharp">// .NET file-based app: dotnet run ReadMilestoneReceipt.cs -- &lt;installer/.local/jaws-step-&lt;x&gt;-acceptance.&lt;environment&gt;.generated.json&gt;
+// Reads a JAWS milestone receipt (Steps B to I). Read-only: it never approves,
+// edits a receipt or starts the next step.
+using System.Text.Json;
+
+if (args.Length != 1)
+{
+    Console.Error.WriteLine(&quot;Provide the milestone receipt JSON path.&quot;);
+    return 2;
+}
+
+try
+{
+    using var receipt = JsonDocument.Parse(File.ReadAllText(args[0]));
+    var root = receipt.RootElement;
+    var result = root.GetProperty(&quot;Result&quot;).GetString();
+    Console.WriteLine($&quot;Result: {result}&quot;);
+    // Optional fields differ by step; print the ones this receipt contains.
+    foreach (var name in new[] { &quot;EnvironmentName&quot;, &quot;LiveIncident&quot;, &quot;SecondConversationRecorded&quot;, &quot;CustomerInstallationAccepted&quot; })
+    {
+        if (root.TryGetProperty(name, out var value))
+            Console.WriteLine($&quot;{name}: {(value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText())}&quot;);
+    }
+    return result == &quot;PASS&quot; ? 0 : 1;
+}
+catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException)
+{
+    Console.Error.WriteLine($&quot;Cannot read milestone receipt: {error.Message}&quot;);
+    return 2;
+}</code></pre></div><div role="tabpanel" id="tabs7-python" aria-labelledby="tabs7-python-tab" data-lang="python" tabindex="0"><p class="panel-title">Python: read a milestone receipt</p><p class="panel-note">Python 3 standard library. <a href="assets/examples/read_milestone_receipt.py" download>Download read_milestone_receipt.py</a></p><p class="panel-run">Run: <code>python read_milestone_receipt.py &lt;receipt.generated.json&gt;</code></p><pre><code class="language-python">&quot;&quot;&quot;Python 3 counterpart of ReadMilestoneReceipt.cs.
+
+python read_milestone_receipt.py &lt;installer/.local/jaws-step-&lt;x&gt;-acceptance.&lt;environment&gt;.generated.json&gt;
+Reads a JAWS milestone receipt (Steps B to I). Read-only: it never approves,
+edits a receipt or starts the next step.
+&quot;&quot;&quot;
+import json
+import sys
+from pathlib import Path
+
+OPTIONAL_FIELDS = (&quot;EnvironmentName&quot;, &quot;LiveIncident&quot;, &quot;SecondConversationRecorded&quot;, &quot;CustomerInstallationAccepted&quot;)
+
+
+def main():
+    if len(sys.argv) != 2:
+        print(&quot;Provide the milestone receipt JSON path.&quot;, file=sys.stderr)
+        return 2
+    try:
+        receipt = json.loads(Path(sys.argv[1]).read_text(encoding=&quot;utf-8-sig&quot;))
+        result = receipt[&quot;Result&quot;]
+        print(f&quot;Result: {result}&quot;)
+        # Optional fields differ by step; print the ones this receipt contains.
+        for name in OPTIONAL_FIELDS:
+            if name in receipt:
+                value = receipt[name]
+                print(f&quot;{name}: {value if isinstance(value, str) else json.dumps(value)}&quot;)
+        return 0 if result == &quot;PASS&quot; else 1
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f&quot;Cannot read milestone receipt: {error}&quot;, file=sys.stderr)
+        return 2
+
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main())</code></pre></div></div>
+<p>To confirm the published Supervisor endpoint with your Azure CLI sign-in, set <code>JAWS_SUPERVISOR_URL</code> and run:</p>
+<div class="code-tabs"><div role="tablist" aria-label="Programming language"><button type="button" role="tab" id="tabs8-csharp-tab" aria-controls="tabs8-csharp" aria-selected="true" tabindex="0" data-lang="csharp">C#</button><button type="button" role="tab" id="tabs8-python-tab" aria-controls="tabs8-python" aria-selected="false" tabindex="-1" data-lang="python">Python</button></div><div role="tabpanel" id="tabs8-csharp" aria-labelledby="tabs8-csharp-tab" data-lang="csharp" tabindex="0"><p class="panel-title">C#: read the Supervisor endpoint</p><p class="panel-note">.NET 10 file-based app; requires Azure.Identity. Set JAWS_SUPERVISOR_URL first. <a href="assets/examples/ReadSupervisorEndpoint.cs" download>Download ReadSupervisorEndpoint.cs</a></p><p class="panel-run">Run: <code>dotnet run ReadSupervisorEndpoint.cs</code></p><pre><code class="language-csharp">// .NET file-based app (reference example; requires the Azure.Identity package):
+//   dotnet run ReadSupervisorEndpoint.cs
+// Set JAWS_SUPERVISOR_URL to the Supervisor agent URL for your saved project.
+// Uses your existing Azure CLI sign-in. Read-only: it does not publish anything.
+#:package Azure.Identity@1.*
+using System.Net.Http.Headers;
+using System.Text.Json;
+using Azure.Core;
+using Azure.Identity;
+
+var url = Environment.GetEnvironmentVariable(&quot;JAWS_SUPERVISOR_URL&quot;)
+    ?? throw new InvalidOperationException(&quot;Set JAWS_SUPERVISOR_URL.&quot;);
+var token = await new AzureCliCredential().GetTokenAsync(
+    new TokenRequestContext(new[] { &quot;https://ai.azure.com/.default&quot; }));
+using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+    { Timeout = TimeSpan.FromSeconds(30) };
+http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(&quot;Bearer&quot;, token.Token);
+using var response = await http.GetAsync(url);
+response.EnsureSuccessStatusCode();
+using var agent = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+Console.WriteLine(agent.RootElement.GetProperty(&quot;agent_endpoint&quot;).GetRawText());</code></pre></div><div role="tabpanel" id="tabs8-python" aria-labelledby="tabs8-python-tab" data-lang="python" tabindex="0"><p class="panel-title">Python: read the Supervisor endpoint</p><p class="panel-note">Requires azure-identity. Set JAWS_SUPERVISOR_URL first. <a href="assets/examples/read_supervisor_endpoint.py" download>Download read_supervisor_endpoint.py</a></p><p class="panel-run">Run: <code>python read_supervisor_endpoint.py</code></p><pre><code class="language-python">&quot;&quot;&quot;Python 3 counterpart of ReadSupervisorEndpoint.cs (requires azure-identity).
+
+Set JAWS_SUPERVISOR_URL to the Supervisor agent URL for your saved project.
+Uses your existing Azure CLI sign-in. Read-only: it does not publish anything.
+&quot;&quot;&quot;
+import json
+import os
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from azure.identity import AzureCliCredential
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def main():
+    url = os.environ.get(&quot;JAWS_SUPERVISOR_URL&quot;)
+    if not url:
+        raise SystemExit(&quot;Set JAWS_SUPERVISOR_URL.&quot;)
+    token = AzureCliCredential().get_token(&quot;https://ai.azure.com/.default&quot;)
+    request = Request(url, headers={&quot;Authorization&quot;: &quot;Bearer &quot; + token.token})
+    with build_opener(NoRedirect()).open(request, timeout=30) as response:
+        print(json.dumps(json.load(response)[&quot;agent_endpoint&quot;], indent=2))
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre></div></div>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<ul>
+<li>A real Teams reply to the current challenge is recorded and verified.</li>
+<li>Only the Supervisor is published; specialists stay unpublished.</li>
+<li>A rerun does not publish a second package.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JAWS-STEP-E-001</code></td>
+<td>Install needs <code>-AcknowledgeStepEInstall</code>.</td>
+</tr>
+<tr>
+<td><code>JAWS-STEP-E-050</code> (missing dependency)</td>
+<td>Run the printed setup commands, for example registering <code>Microsoft.BotService</code>, then rerun.</td>
+</tr>
+<tr>
+<td><code>JAWS-STEP-E-052</code> (parent evidence changed)</td>
+<td>Revalidate Step D first. Step E cannot rebuild or bypass the B to C to D chain.</td>
+</tr>
+<tr>
+<td>Tenant mismatch or service principal sign-in</td>
+<td>Sign in with <code>az login</code> as a user in the tenant that owns the subscription and Teams.</td>
+</tr>
+<tr>
+<td>The reply is rejected</td>
+<td>Replies copied from an earlier challenge are refused. Send the current challenge in Teams and paste the new reply.</td>
+</tr>
+<tr>
+<td>Teams still uses an older Supervisor after an upgrade</td>
+<td>Start a new Teams conversation.</td>
+</tr>
+</tbody>
+</table></div>
+<p>To republish after a Supervisor update, use <code>-Mode Republish</code> with the same parameters. More help: <a href="troubleshooting.html">Troubleshooting and uninstall</a>.</p>
+<p><strong>Stop charges or start again:</strong> see <a href="troubleshooting.html#uninstall">Uninstall an environment</a>.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="step-d.html"><small>Previous</small>Step D: VM specialist and browser</a><a class="next" href="step-f.html"><small>Next</small>Step F: Observability and remediation</a></nav>
+</div>
+</main>
+</div>
+<footer class="site-footer"><div class="footer-inner"><span><strong>JAWS</strong> Installation Tutorial, public-network edition</span><nav aria-label="Footer"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="troubleshooting.html">Troubleshooting</a></nav><span>Licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</span></div></footer>
+<script src="assets/jaws.js"></script>
+</body>
+</html>

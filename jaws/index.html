@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Start here for the JAWS installation tutorial: what JAWS is, how the guide is organized and the recommended reading order.">
+<title>Install and operate JAWS in your Azure subscription | JAWS Installation Tutorial</title>
+<link rel="stylesheet" href="assets/jaws.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+<a class="brand" href="index.html">JAWS <span>Installation Tutorial</span></a>
+<nav aria-label="Main"><a href="index.html" aria-current="page">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="step-a.html">Steps A to I</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+</header>
+<div class="layout">
+<aside class="sidebar" aria-label="Tutorial pages">
+<h2>Overview</h2>
+<a href="index.html" aria-current="page">Start here</a>
+<a href="concept-of-operations.html">Concept of Operations</a>
+<a href="quick-start.html">Quick Start</a>
+<h2>Installation steps</h2>
+<a href="step-a.html"><span class="letter">A</span>Prerequisites and detection</a>
+<a href="step-b.html"><span class="letter">B</span>Foundation and private network</a>
+<a href="step-c.html"><span class="letter">C</span>Supervisor to Planner delegation</a>
+<a href="step-d.html"><span class="letter">D</span>VM specialist and browser</a>
+<a href="step-e.html"><span class="letter">E</span>Microsoft Teams channel</a>
+<a href="step-f.html"><span class="letter">F</span>Observability and remediation</a>
+<a href="step-g.html"><span class="letter">G</span>Provider verification</a>
+<a href="step-h.html"><span class="letter">H</span>Approved VM change</a>
+<a href="step-i.html"><span class="letter">I</span>Incident workflow</a>
+<h2>Reference</h2>
+<a href="troubleshooting.html">Troubleshooting and uninstall</a>
+</aside>
+<main id="content">
+<div class="content">
+<nav class="progress" aria-label="Tutorial progress"><ol><li class="todo"><a href="concept-of-operations.html" title="Concept of Operations">ConOps</a></li><li class="todo"><a href="quick-start.html" title="Quick Start">Quick Start</a></li><li class="todo"><a href="step-a.html" title="Step A: Prerequisites and detection">A</a></li><li class="todo"><a href="step-b.html" title="Step B: Foundation and private network">B</a></li><li class="todo"><a href="step-c.html" title="Step C: Supervisor to Planner delegation">C</a></li><li class="todo"><a href="step-d.html" title="Step D: VM specialist and browser">D</a></li><li class="todo"><a href="step-e.html" title="Step E: Microsoft Teams channel">E</a></li><li class="todo"><a href="step-f.html" title="Step F: Observability and remediation">F</a></li><li class="todo"><a href="step-g.html" title="Step G: Provider verification">G</a></li><li class="todo"><a href="step-h.html" title="Step H: Approved VM change">H</a></li><li class="todo"><a href="step-i.html" title="Step I: Incident workflow">I</a></li></ol></nav>
+<h1 id="install-and-operate-jaws-in-your-azure-subscription">Install and operate JAWS in your Azure subscription</h1>
+<p class="lead">JAWS is an agentic operations platform for Microsoft Azure. Operators ask a Supervisor agent in Microsoft Teams to investigate an issue; specialist agents gather evidence through governed tools and propose fixes; and every change waits for a person to approve it.</p>
+
+<p>This tutorial walks a technical team through installing JAWS from an empty Azure resource group to a fully accepted platform, in nine steps labelled <strong>A</strong> to <strong>I</strong>. Each step ends with a live check, so you always know what works before you continue.</p>
+<div class="note">
+<p><strong>Edition.</strong> This is the public-network edition of JAWS. The installer runs on an Azure virtual machine (VM) and connects to the platform through Azure virtual network peering. It never deploys a VPN Gateway or DNS Private Resolver.</p>
+</div>
+<h2 id="recommended-reading-order">Recommended reading order</h2>
+<div class="cards">
+<div class="card">
+<h3 id="1-concept-of-operations">1. <a href="concept-of-operations.html">Concept of Operations</a></h3>
+<p>Who uses JAWS, what an operator does day to day, and what gets installed. Includes three architecture diagrams.</p>
+</div>
+<div class="card">
+<h3 id="2-quick-start">2. <a href="quick-start.html">Quick Start</a></h3>
+<p>Requirements, sign-in and the complete command sequence on one page.</p>
+</div>
+<div class="card">
+<h3 id="3-steps-a-to-i">3. <a href="step-a.html">Steps A to I</a></h3>
+<p>One page per step, each with the same layout: purpose, prerequisites, commands, expected result, verification and troubleshooting.</p>
+</div>
+</div>
+<h2 id="the-nine-installation-steps">The nine installation steps</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What it delivers</th>
+<th>Creates Azure resources?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="step-a.html">A. Prerequisites and detection</a></td>
+<td>Confirms tools, permissions, resource providers and the target.</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="step-b.html">B. Foundation and private network</a></td>
+<td>Microsoft Foundry, private network, data stores and the Supervisor agent.</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><a href="step-c.html">C. Supervisor to Planner delegation</a></td>
+<td>The Supervisor hands investigations to an Investigation Planner agent.</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><a href="step-d.html">D. VM specialist and browser</a></td>
+<td>A VM specialist agent and a private, allow-listed web browser tool.</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><a href="step-e.html">E. Microsoft Teams channel</a></td>
+<td>Operators talk to the Supervisor in Teams.</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><a href="step-f.html">F. Observability and remediation</a></td>
+<td>Observability, Remediation and Engineer agents with private MCP tool services.</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><a href="step-g.html">G. Provider verification</a></td>
+<td>Read-only proof that Datadog and ServiceNow integrations work.</td>
+<td>No</td>
+</tr>
+<tr>
+<td><a href="step-h.html">H. Approved VM change</a></td>
+<td>One VM restart, approved by a person and independently verified.</td>
+<td>No (one approved restart of the remediation target VM)</td>
+</tr>
+<tr>
+<td><a href="step-i.html">I. Incident workflow</a></td>
+<td>One approved ServiceNow incident, retrieved again from a new conversation.</td>
+<td>No (one approved incident)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-each-step-works">How each step works</h2>
+<p>Every step follows the same pattern, so the commands feel familiar after Step A:</p>
+<ol>
+<li><strong>Validate</strong> checks prerequisites and makes no changes.</li>
+<li><strong>Install</strong> shows exactly what it will create and asks for your approval. Press Enter to decline; nothing is created without a "Yes".</li>
+<li><strong>Live test</strong> exercises the real deployed path, for example a Teams reply or an agent tool call. Tests that call a model ask you to acknowledge the inference charge first.</li>
+<li><strong>Accept</strong> re-reads Azure and records a protected acceptance receipt. The next step only starts from an accepted parent.</li>
+</ol>
+<p>After each milestone the installer prints the exact <strong>Next command</strong> and saves it as a <code>.txt</code> file and a runnable <code>.ps1</code> script, so you can stop and resume at any point.</p>
+<h2 id="key-terms">Key terms</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Microsoft Foundry</td>
+<td>Azure's service for hosting AI models and agents. JAWS agents run here.</td>
+</tr>
+<tr>
+<td>Agent</td>
+<td>A model-driven program with instructions and a fixed set of tools. The <strong>Supervisor</strong> talks to people; <strong>specialist</strong> agents do focused work.</td>
+</tr>
+<tr>
+<td>MCP (Model Context Protocol)</td>
+<td>An open standard that lets agents call tools. Each JAWS tool service is an MCP server running privately in Azure Container Apps.</td>
+</tr>
+<tr>
+<td>A2A (agent-to-agent)</td>
+<td>The protocol the Supervisor uses to delegate work to specialist agents.</td>
+</tr>
+<tr>
+<td>Managed identity</td>
+<td>An Azure identity for a service, so it can authenticate without stored passwords.</td>
+</tr>
+<tr>
+<td>Private endpoint</td>
+<td>A private IP address in your virtual network for an Azure service, so traffic stays off the public internet.</td>
+</tr>
+<tr>
+<td>VNet peering</td>
+<td>A private link between two Azure virtual networks. JAWS peers the installer VM's network with the platform network.</td>
+</tr>
+<tr>
+<td>On-behalf-of (OBO)</td>
+<td>A sign-in flow where a tool acts with the approving user's own permissions rather than a broad service account.</td>
+</tr>
+<tr>
+<td>Receipt</td>
+<td>A protected local record of what a step installed or proved. Later steps check their parents' receipts.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="costs-at-a-glance">Costs at a glance</h2>
+<p>Step A creates nothing in Azure. From Step B onward the platform creates billable resources that keep charging until you remove them, even when the installer VM is off. Model calls during live tests are billed per use. Review the plan and cost report each Install step prints before you approve it, and see <a href="troubleshooting.html#uninstall">Troubleshooting and uninstall</a> to remove an environment.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="next" href="concept-of-operations.html"><small>Next</small>Concept of Operations</a></nav>
+</div>
+</main>
+</div>
+<footer class="site-footer"><div class="footer-inner"><span><strong>JAWS</strong> Installation Tutorial, public-network edition</span><nav aria-label="Footer"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="troubleshooting.html">Troubleshooting</a></nav><span>Licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</span></div></footer>
+<script src="assets/jaws.js"></script>
+</body>
+</html>

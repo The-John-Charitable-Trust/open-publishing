@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="JAWS Concept of Operations: users, the daily operating loop, agents and tools, the Datadog to ServiceNow incident flow, approvals and what gets installed.">
+<title>Concept of Operations | JAWS Installation Tutorial</title>
+<link rel="stylesheet" href="assets/jaws.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+<a class="brand" href="index.html">JAWS <span>Installation Tutorial</span></a>
+<nav aria-label="Main"><a href="index.html">Start here</a><a href="concept-of-operations.html" aria-current="page">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="step-a.html">Steps A to I</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+</header>
+<div class="layout">
+<aside class="sidebar" aria-label="Tutorial pages">
+<h2>Overview</h2>
+<a href="index.html">Start here</a>
+<a href="concept-of-operations.html" aria-current="page">Concept of Operations</a>
+<a href="quick-start.html">Quick Start</a>
+<h2>Installation steps</h2>
+<a href="step-a.html"><span class="letter">A</span>Prerequisites and detection</a>
+<a href="step-b.html"><span class="letter">B</span>Foundation and private network</a>
+<a href="step-c.html"><span class="letter">C</span>Supervisor to Planner delegation</a>
+<a href="step-d.html"><span class="letter">D</span>VM specialist and browser</a>
+<a href="step-e.html"><span class="letter">E</span>Microsoft Teams channel</a>
+<a href="step-f.html"><span class="letter">F</span>Observability and remediation</a>
+<a href="step-g.html"><span class="letter">G</span>Provider verification</a>
+<a href="step-h.html"><span class="letter">H</span>Approved VM change</a>
+<a href="step-i.html"><span class="letter">I</span>Incident workflow</a>
+<h2>Reference</h2>
+<a href="troubleshooting.html">Troubleshooting and uninstall</a>
+</aside>
+<main id="content">
+<div class="content">
+<nav class="progress" aria-label="Tutorial progress"><ol><li class="current"><a href="concept-of-operations.html" title="Concept of Operations" aria-current="step">ConOps</a></li><li class="todo"><a href="quick-start.html" title="Quick Start">Quick Start</a></li><li class="todo"><a href="step-a.html" title="Step A: Prerequisites and detection">A</a></li><li class="todo"><a href="step-b.html" title="Step B: Foundation and private network">B</a></li><li class="todo"><a href="step-c.html" title="Step C: Supervisor to Planner delegation">C</a></li><li class="todo"><a href="step-d.html" title="Step D: VM specialist and browser">D</a></li><li class="todo"><a href="step-e.html" title="Step E: Microsoft Teams channel">E</a></li><li class="todo"><a href="step-f.html" title="Step F: Observability and remediation">F</a></li><li class="todo"><a href="step-g.html" title="Step G: Provider verification">G</a></li><li class="todo"><a href="step-h.html" title="Step H: Approved VM change">H</a></li><li class="todo"><a href="step-i.html" title="Step I: Incident workflow">I</a></li></ol></nav>
+<h1 id="concept-of-operations">Concept of Operations</h1>
+<p class="lead">This page explains, in plain language, who uses JAWS, what an operator does each day, how incidents flow from Datadog to ServiceNow, how approvals work and what the installer puts in your Azure subscription.</p>
+
+<h2 id="the-big-picture">The big picture</h2>
+<figure>
+<a href="assets/images/jaws-conceptual-v3.png" title="Open full size"><img src="assets/images/jaws-conceptual-v3.png" alt="Conceptual architecture: the operator chats and approves changes in Microsoft Teams, which reaches Foundry agents through Azure Bot; agents use data stores, MCP tools and the Supervisor-only browser tool, which connect to Key Vault, approval storage, Datadog and ServiceNow. ServiceNow incidents are created only after approval."></a>
+<figcaption><strong>Diagram 1. Conceptual architecture.</strong> The major building blocks and how the operator, Teams, the agents, their tools and the external systems connect. Changes, including ServiceNow incidents, run only after a person approves them in Teams; the browser tool is used only by the Supervisor. Select the diagram to open it full size, or open the <a href="assets/images/jaws-conceptual-v3.svg">scalable SVG</a>.</figcaption>
+</figure>
+
+<h2 id="who-uses-jaws">Who uses JAWS</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>What they do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Operator</strong></td>
+<td>An IT or cloud operations engineer. Asks the JAWS Supervisor questions in Microsoft Teams, such as "why is this VM unhealthy?", and reviews the evidence and proposed fixes.</td>
+</tr>
+<tr>
+<td><strong>Approver</strong></td>
+<td>An authorized person who approves or rejects a specific change. Approval happens in the platform's approval request for that exact action, never by a free-text "yes" in chat. Often the same person as the operator.</td>
+</tr>
+<tr>
+<td><strong>Platform administrator</strong></td>
+<td>Installs and maintains JAWS by running this tutorial's commands from the installer VM. Holds the setup permissions; the running agents never receive them.</td>
+</tr>
+<tr>
+<td><strong>Integration owners</strong></td>
+<td>The Datadog and ServiceNow administrators who supply API keys and an OAuth client for those optional integrations.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="a-day-in-the-life-of-an-operator">A day in the life of an operator</h2>
+<p>Each request follows the same governed loop:</p>
+<ol>
+<li><strong>Ask in Teams.</strong> The operator describes an issue to the JAWS Supervisor in a Teams chat.</li>
+<li><strong>Route.</strong> The Supervisor chooses the right specialist agent and delegates the work over A2A (agent-to-agent).</li>
+<li><strong>Investigate.</strong> The specialist gathers evidence through authorized, read-only tools: Azure Monitor, Azure Policy, Microsoft Defender for Cloud, Datadog metrics and ServiceNow incidents.</li>
+<li><strong>Deliberate.</strong> The Remediation agent proposes the smallest reversible fix, with its impact and an action hash that identifies the exact change.</li>
+<li><strong>Approve.</strong> A tool call that changes something pauses for approval. An authorized person reviews the exact target and parameters and approves or rejects it.</li>
+<li><strong>Execute.</strong> Only the approved call runs, using the approver's delegated permissions where configured, and only against the approved target.</li>
+<li><strong>Validate.</strong> JAWS reads the result back independently, for example by checking that the VM is running again.</li>
+<li><strong>Record.</strong> The conversation, approval and result remain as evidence; approval records are kept in write-once (immutable) storage.</li>
+</ol>
+<p>If evidence is insufficient, the agent investigates again. If the approver rejects the change, nothing runs. If validation fails, the agent reports it for escalation instead of retrying blindly.</p>
+<h2 id="agents-and-tools">Agents and tools</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Agent</th>
+<th>Role</th>
+<th>Can it change things?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Supervisor</strong></td>
+<td>Talks to operators in Teams and delegates to specialists. After a person approves a planned change, it runs that exact call.</td>
+<td>Only the exact approved call</td>
+</tr>
+<tr>
+<td><strong>Investigation Planner</strong></td>
+<td>Turns a request into a read-only investigation plan.</td>
+<td>No</td>
+</tr>
+<tr>
+<td><strong>VM specialist</strong></td>
+<td>Investigates one compute environment (virtual machines and their configuration).</td>
+<td>No, investigation only</td>
+</tr>
+<tr>
+<td><strong>Observability</strong></td>
+<td>Reads Azure Monitor, Policy, Defender, Datadog metrics and ServiceNow incidents.</td>
+<td>No, read-only</td>
+</tr>
+<tr>
+<td><strong>Remediation</strong></td>
+<td>Plans fixes as exact dry runs, for example a VM restart or a ServiceNow incident. After a person approves, the Supervisor runs that exact call, so the approval and the change stay in the same conversation.</td>
+<td>Plans only; the approved change runs through the Supervisor</td>
+</tr>
+<tr>
+<td><strong>Engineer</strong></td>
+<td>Inspects and plans Datadog webhook and monitor configuration and verifies the ServiceNow connection.</td>
+<td>Plans only; changes need approval</td>
+</tr>
+</tbody>
+</table></div>
+<p>Agents reach Azure and SaaS systems only through tool services that speak MCP (Model Context Protocol). Each runs privately in Azure Container Apps with its own managed identity and the narrowest role it needs:</p>
+<ul>
+<li><strong>Azure MCP</strong>: Microsoft's official Azure MCP Server, read-only access to the JAWS resource group.</li>
+<li><strong>Security read</strong>: read-only Azure security and policy tools.</li>
+<li><strong>Remediation</strong>: VM remediation tools, limited to one explicitly approved VM.</li>
+<li><strong>Observability</strong>: read-only Datadog metrics and ServiceNow incident lookups.</li>
+<li><strong>Provider remediation</strong>: planning and approved changes for Datadog and ServiceNow.</li>
+<li><strong>Browser</strong>: a private browser tool, available to the Supervisor, that opens only allow-listed URLs and blocks others.</li>
+</ul>
+<h2 id="external-systems">External systems</h2>
+<p>JAWS coordinates systems that you already own and license; it does not replace them.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>System</th>
+<th>Role in JAWS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Microsoft Azure</strong></td>
+<td>Hosts the platform and the workloads JAWS investigates: identity (Microsoft Entra ID), monitoring, policy and security services.</td>
+</tr>
+<tr>
+<td><strong>Microsoft Teams</strong></td>
+<td>Where operators talk to the Supervisor.</td>
+</tr>
+<tr>
+<td><strong>Datadog</strong> (optional)</td>
+<td>Monitoring and observability: metrics, monitors and webhooks.</td>
+</tr>
+<tr>
+<td><strong>ServiceNow</strong> (optional)</td>
+<td>IT service management and the durable record of incidents.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="the-datadog-to-servicenow-incident-flow">The Datadog to ServiceNow incident flow</h2>
+<p>Datadog watches your systems; ServiceNow is the incident system of record. JAWS connects them in two ways:</p>
+<ul>
+<li><strong>Agent-driven (accepted in Step I).</strong> An operator asks about an alert. Observability reads the Datadog metrics (diagram 2, steps 1 to 4: the agent calls a JAWS MCP service with an Entra ID token; the service reads the Datadog keys from Key Vault with its managed identity and queries Datadog). Remediation then plans a bounded ServiceNow incident, a person approves that exact call in Teams (step 5), and only then does the Supervisor create it through the provider MCP service, which uses an OAuth 2.0 token (step 6). A later conversation can retrieve the same incident from ServiceNow.</li>
+<li><strong>Alert-driven (designed, approval-gated).</strong> The Engineer agent can plan a Datadog webhook that sends alerts to ServiceNow. Only after a person approves applying that webhook does Datadog call the JAWS OAuth relay, which obtains an OAuth 2.0 token from ServiceNow and creates or updates the incident (diagram 2, steps 7 and 8). The installer verifies the read and planning parts in Step G; it does not apply the webhook for you.</li>
+</ul>
+<h2 id="how-approvals-work">How approvals work</h2>
+<p>JAWS uses Microsoft Foundry's native tool approval. Tools that change something, such as <code>vm.restart</code> or <code>servicenow_incident_create</code>, are configured to require approval. When an agent calls one, Foundry pauses that exact call and shows the authenticated user an approval request with the target, parameters and action hash. Approving resumes that same call; nothing else is authorized.</p>
+<ul>
+<li>The installer can never approve or execute an operational action.</li>
+<li>A chat message such as "go ahead" is not treated as approval.</li>
+<li>Each approval is tied to one call. A changed target or parameter needs a new approval.</li>
+</ul>
+<h2 id="definition-of-done">Definition of done</h2>
+<p>The installation is complete when, for the integrations you selected:</p>
+<ul>
+<li>an operator receives a real Supervisor reply in Teams (Step E);</li>
+<li>the agents read Azure, Datadog and ServiceNow through their tools without writing anything (Steps F and G);</li>
+<li>one VM change is approved by a person, executed with that person's delegated permissions and verified independently (Step H);</li>
+<li>one ServiceNow incident is created only after approval and retrieved again from a separate conversation (Step I).</li>
+</ul>
+<h2 id="what-gets-installed">What gets installed</h2>
+<p>The installer creates a new resource group (default name <code>rg-jaws-platform-vN</code>) in the same subscription and region as the installer VM:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Components</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Network</td>
+<td>A new platform virtual network (default <code>10.64.0.0/16</code>) peered both ways with the installer VM's network; subnets for agents, private endpoints, apps, operations and (if ServiceNow is used) the OAuth relay; private DNS zones linked to both networks. No VPN Gateway, GatewaySubnet or DNS Private Resolver.</td>
+</tr>
+<tr>
+<td>AI and agents</td>
+<td>A Microsoft Foundry account and project with a <code>gpt-5.4-mini</code> model deployment (recommended default), the Supervisor and five specialist agents.</td>
+</tr>
+<tr>
+<td>Data and secrets</td>
+<td>Azure Key Vault, Azure Container Registry, Azure Cosmos DB, Azure Storage and Azure AI Search, each reached through a private endpoint with public access disabled.</td>
+</tr>
+<tr>
+<td>Tools</td>
+<td>MCP tool services and the browser in Azure Container Apps; a Log Analytics workspace with 365-day retention.</td>
+</tr>
+<tr>
+<td>Approvals and evidence</td>
+<td>A storage account for approval records with a locked 30-day immutability policy.</td>
+</tr>
+<tr>
+<td>Teams</td>
+<td>An Azure Bot with a Microsoft Teams channel that publishes only the Supervisor.</td>
+</tr>
+<tr>
+<td>Optional</td>
+<td>An Ubuntu operations VM with no public IP as the remediation target (or your own existing VM), and the Datadog Agent on it.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Your installer VM, its network and your existing corporate networking are not modified, apart from adding the approved peering and DNS zone links.</p>
+<h2 id="detailed-architecture-diagrams">Detailed architecture diagrams</h2>
+<p>Diagram 1 appears at the top of this page. The diagrams were drawn from the JAWS repository source as of November 16, 2026. JAWS deploys to the same Azure region as your installer VM, so the diagrams label the region that way.</p>
+<figure>
+<a href="assets/images/jaws-azure-architecture-v6.png" title="Open full size"><img src="assets/images/jaws-azure-architecture-v6.png" alt="Detailed Azure architecture showing the installer VNet peered with the platform VNet, its subnets, private endpoints, identities, the Supervisor-only browser tool and the eight-step Datadog to ServiceNow flow with a human approval step."></a>
+<figcaption><strong>Diagram 2. Azure network and identity architecture.</strong> The subnets, private endpoints, managed identities and token flows, including the eight-step Datadog to ServiceNow flow described above: steps 1 to 6 are the approved, agent-driven path accepted in Step I, and steps 7 and 8 are the optional webhook path. The OAuth relay is the only public entry into the platform network; Teams reaches the Supervisor through the filtered Microsoft 365 endpoint. Select the diagram to open it full size, or open the <a href="assets/images/jaws-azure-architecture-v6.svg">scalable SVG</a>.</figcaption>
+</figure>
+
+<div class="planned">
+<p><strong>Planned extension, not part of the current installer.</strong> Diagram 3 is a proposal for discussion. None of its Databricks, Azure Machine Learning or Power Platform components are installed by Steps A to I.</p>
+</div>
+<figure>
+<a href="assets/images/jaws-data-ml-v2.png" title="Open full size"><img src="assets/images/jaws-data-ml-v2.png" alt="Proposed data and predictive intelligence extension with Azure Databricks medallion tables, Azure Machine Learning, Power BI, Power Apps and Power Automate, marked as planned."></a>
+<figcaption><strong>Diagram 3. Data and Predictive Intelligence (proposed).</strong> How JAWS could add incident-risk predictions from historical Datadog and ServiceNow data; dashed components are planned and not in the repository. Select the diagram to open it full size, or open the <a href="assets/images/jaws-data-ml-v2.svg">scalable SVG</a>.</figcaption>
+</figure>
+
+<h2 id="security-model-in-brief">Security model in brief</h2>
+<ul>
+<li><strong>Private by default.</strong> Platform services disable public network access and are reached through private endpoints and private DNS.</li>
+<li><strong>Identities, not stored passwords.</strong> Services use managed identities and Azure role-based access control (RBAC). Datadog and ServiceNow secrets live in Key Vault.</li>
+<li><strong>Least privilege.</strong> Read tools and write tools run as separate services with separate identities. No agent identity receives Owner, User Access Administrator or role-assignment rights.</li>
+<li><strong>Limited public entry points.</strong> Teams traffic reaches the Supervisor through the Azure Bot service and a Microsoft 365 endpoint that accepts only that source. Inside the platform network, the only public ingress is the OAuth relay, created only when ServiceNow is configured.</li>
+<li><strong>Human approval for every change</strong>, as described above.</li>
+</ul>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="index.html"><small>Previous</small>Start here</a><a class="next" href="quick-start.html"><small>Next</small>Quick Start</a></nav>
+</div>
+</main>
+</div>
+<footer class="site-footer"><div class="footer-inner"><span><strong>JAWS</strong> Installation Tutorial, public-network edition</span><nav aria-label="Footer"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="troubleshooting.html">Troubleshooting</a></nav><span>Licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</span></div></footer>
+<script src="assets/jaws.js"></script>
+</body>
+</html>

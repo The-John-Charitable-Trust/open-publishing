@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="JAWS troubleshooting, safe resume, clean start and uninstall.">
+<title>Troubleshooting and uninstall | JAWS Installation Tutorial</title>
+<link rel="stylesheet" href="assets/jaws.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+<a class="brand" href="index.html">JAWS <span>Installation Tutorial</span></a>
+<nav aria-label="Main"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="step-a.html">Steps A to I</a><a href="troubleshooting.html" aria-current="page">Troubleshooting</a></nav>
+</header>
+<div class="layout">
+<aside class="sidebar" aria-label="Tutorial pages">
+<h2>Overview</h2>
+<a href="index.html">Start here</a>
+<a href="concept-of-operations.html">Concept of Operations</a>
+<a href="quick-start.html">Quick Start</a>
+<h2>Installation steps</h2>
+<a href="step-a.html"><span class="letter">A</span>Prerequisites and detection</a>
+<a href="step-b.html"><span class="letter">B</span>Foundation and private network</a>
+<a href="step-c.html"><span class="letter">C</span>Supervisor to Planner delegation</a>
+<a href="step-d.html"><span class="letter">D</span>VM specialist and browser</a>
+<a href="step-e.html"><span class="letter">E</span>Microsoft Teams channel</a>
+<a href="step-f.html"><span class="letter">F</span>Observability and remediation</a>
+<a href="step-g.html"><span class="letter">G</span>Provider verification</a>
+<a href="step-h.html"><span class="letter">H</span>Approved VM change</a>
+<a href="step-i.html"><span class="letter">I</span>Incident workflow</a>
+<h2>Reference</h2>
+<a href="troubleshooting.html" aria-current="page">Troubleshooting and uninstall</a>
+</aside>
+<main id="content">
+<div class="content">
+<nav class="progress" aria-label="Tutorial progress"><ol><li class="todo"><a href="concept-of-operations.html" title="Concept of Operations">ConOps</a></li><li class="todo"><a href="quick-start.html" title="Quick Start">Quick Start</a></li><li class="todo"><a href="step-a.html" title="Step A: Prerequisites and detection">A</a></li><li class="todo"><a href="step-b.html" title="Step B: Foundation and private network">B</a></li><li class="todo"><a href="step-c.html" title="Step C: Supervisor to Planner delegation">C</a></li><li class="todo"><a href="step-d.html" title="Step D: VM specialist and browser">D</a></li><li class="todo"><a href="step-e.html" title="Step E: Microsoft Teams channel">E</a></li><li class="todo"><a href="step-f.html" title="Step F: Observability and remediation">F</a></li><li class="todo"><a href="step-g.html" title="Step G: Provider verification">G</a></li><li class="todo"><a href="step-h.html" title="Step H: Approved VM change">H</a></li><li class="todo"><a href="step-i.html" title="Step I: Incident workflow">I</a></li></ol></nav>
+<h1 id="troubleshooting-and-uninstall">Troubleshooting and uninstall</h1>
+<p class="lead">How to read failure reports, resume safely and remove an environment. Step-specific error codes are on each step page.</p>
+
+<h2 id="read-the-failure-report-first">Read the failure report first</h2>
+<p>When a command fails, the installer stops and prints:</p>
+<ul>
+<li><strong>Open failure report: file:///...html</strong>, a readable report with the cause and next action;</li>
+<li>a diagnostic JSON file with the same details;</li>
+<li>the exact command to resume.</li>
+</ul>
+<p>Reports link to local evidence. They never include credentials or raw provider responses.</p>
+<h2 id="resume-safely">Resume safely</h2>
+<ul>
+<li><strong>Rerun the same command</strong> from the same checkout, Windows user and machine. JAWS reads saved progress and live Azure state, then continues. It never blindly repeats an uncertain write.</li>
+<li><strong>Keep the <code>installer\.local</code> folder.</strong> It holds protected settings, checkpoints and receipts, encrypted for your Windows user.</li>
+<li><strong>Use a fresh PowerShell process after updating the checkout:</strong> <code>pwsh -NoProfile -File .\installer\&lt;script&gt;.ps1 ...</code>, so older cached modules do not load.</li>
+<li><strong>Expired prerequisite checks</strong> are refreshed automatically for the saved target. A failed refresh offers <strong>Retry</strong>, <strong>Pause</strong> or <strong>Exit</strong>.</li>
+</ul>
+<h2 id="common-situations">Common situations</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What happens and what to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DNS, internet, proxy, TLS or timeout error</td>
+<td>JAWS reports a connection error and offers <strong>Resume / Pause / Exit [Pause]</strong>. Resume rechecks saved state before any retry.</td>
+</tr>
+<tr>
+<td>You answered No to a required resource</td>
+<td>Choose <strong>Pause</strong>: JAWS keeps completed work, prints a resume command and offers <strong>Continue / Review / Exit [Exit]</strong>. Changing a name or tier needs a new reviewed plan.</td>
+</tr>
+<tr>
+<td>Provider credentials rejected</td>
+<td>Choose <strong>Retry</strong> to correct them, or <strong>Skip</strong> for an optional provider. Unattended runs never retry or skip automatically.</td>
+</tr>
+<tr>
+<td>Target, permission or plan-digest failure</td>
+<td>Do not work around it. Fix the reported cause; changed work needs fresh approval.</td>
+</tr>
+<tr>
+<td>A live test fails after a configuration PASS</td>
+<td>Configuration checks do not prove runtime behavior. Fix the cause shown in the live test report and rerun the live test.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="clean-start">Start over with a clean installation</h2>
+<p>A clean start is a separately approved operation; Resume never does it automatically.</p>
+<ol>
+<li>Keep the old checkout, its <code>installer\.local</code> folder and reports for diagnosis.</li>
+<li>Review exactly what the old environment contains, including anything outside its resource group, and get explicit approval for what to delete.</li>
+<li>Back up integration secrets securely. Saved settings hold Key Vault references, not the secret values.</li>
+<li>Check deleted Key Vault names. A purge-protected vault name stays reserved until its purge date, so choose new names.</li>
+<li>Clone into a <strong>new</strong> folder and run <a href="step-a.html">Step A</a> again. Do not delete the installer VM or its network.</li>
+</ol>
+<p>Read-only name checks:</p>
+<pre><code class="language-powershell">$SubscriptionId = '&lt;your-subscription-id&gt;'
+az keyvault list-deleted --subscription $SubscriptionId --query '[].{name:name,purgeDate:properties.scheduledPurgeDate}' -o table
+az keyvault check-name --name '&lt;proposed-vault-name&gt;' -o json
+</code></pre>
+<h2 id="uninstall">Uninstall an environment</h2>
+<p>Uninstall <strong>permanently deletes</strong> one JAWS environment: its Foundry agents, toolboxes and connections, model deployments, the Foundry account and project, Container Apps, Key Vaults (purged where allowed), role assignments in the group, every remaining resource in the resource group and then the group itself. It also removes that environment's local receipts.</p>
+<div class="warn">
+<p><strong>Review before you run it.</strong> Anything placed in the environment's resource group is deleted with it. Resources outside the group, such as your installer VM, its network or an existing VM you used as the remediation target, are left in place. So are the installer VNet's side of the peering, which shows as Disconnected afterwards and which you can delete, and the Microsoft Entra app registrations created during installation, which you can review and remove separately.</p>
+</div>
+<pre><code class="language-powershell">.\installer\Uninstall-Jaws.ps1 -EnvironmentName $EnvironmentName -AcknowledgeJawsUninstall
+</code></pre>
+<p><strong>Expected:</strong> <code>JAWS UNINSTALL PASS</code> and <code>Resource group deleted: true</code>. A purge-protected Key Vault is reported as <code>Key Vault purge: blocked</code> with its earliest purge date; use a different vault name for the next installation.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JAWS-UNINSTALL-001</code></td>
+<td><code>-AcknowledgeJawsUninstall</code> is missing. Nothing was called.</td>
+</tr>
+<tr>
+<td><code>JAWS-UNINSTALL-002</code></td>
+<td>Subscription, resource group or location is missing (no Step B receipt). Pass them explicitly.</td>
+</tr>
+<tr>
+<td><code>JAWS-UNINSTALL-005</code></td>
+<td>A parameter disagrees with the Step B receipt. Nothing was deleted.</td>
+</tr>
+<tr>
+<td><code>JAWS-UNINSTALL-011</code></td>
+<td>The resource group still exists after polling. Check it in the Azure portal and rerun.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="still-stuck">Still stuck?</h2>
+<p>Collect the failure report HTML and JSON files and the command you ran, and send them to your JAWS contact. Reports are designed to exclude credentials; review them before sharing.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="step-i.html"><small>Previous</small>Step I: Incident workflow</a></nav>
+</div>
+</main>
+</div>
+<footer class="site-footer"><div class="footer-inner"><span><strong>JAWS</strong> Installation Tutorial, public-network edition</span><nav aria-label="Footer"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="troubleshooting.html">Troubleshooting</a></nav><span>Licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</span></div></footer>
+<script src="assets/jaws.js"></script>
+</body>
+</html>

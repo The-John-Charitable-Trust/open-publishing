@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="JAWS Step A: check tools, permissions, resource providers and the installation target before anything is created.">
+<title>Step A: Prerequisites and detection | JAWS Installation Tutorial</title>
+<link rel="stylesheet" href="assets/jaws.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+<a class="brand" href="index.html">JAWS <span>Installation Tutorial</span></a>
+<nav aria-label="Main"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="step-a.html" aria-current="page">Steps A to I</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+</header>
+<div class="layout">
+<aside class="sidebar" aria-label="Tutorial pages">
+<h2>Overview</h2>
+<a href="index.html">Start here</a>
+<a href="concept-of-operations.html">Concept of Operations</a>
+<a href="quick-start.html">Quick Start</a>
+<h2>Installation steps</h2>
+<a href="step-a.html" aria-current="page"><span class="letter">A</span>Prerequisites and detection</a>
+<a href="step-b.html"><span class="letter">B</span>Foundation and private network</a>
+<a href="step-c.html"><span class="letter">C</span>Supervisor to Planner delegation</a>
+<a href="step-d.html"><span class="letter">D</span>VM specialist and browser</a>
+<a href="step-e.html"><span class="letter">E</span>Microsoft Teams channel</a>
+<a href="step-f.html"><span class="letter">F</span>Observability and remediation</a>
+<a href="step-g.html"><span class="letter">G</span>Provider verification</a>
+<a href="step-h.html"><span class="letter">H</span>Approved VM change</a>
+<a href="step-i.html"><span class="letter">I</span>Incident workflow</a>
+<h2>Reference</h2>
+<a href="troubleshooting.html">Troubleshooting and uninstall</a>
+</aside>
+<main id="content">
+<div class="content">
+<nav class="progress" aria-label="Tutorial progress"><ol><li class="done"><a href="concept-of-operations.html" title="Concept of Operations">ConOps</a></li><li class="done"><a href="quick-start.html" title="Quick Start">Quick Start</a></li><li class="current"><a href="step-a.html" title="Step A: Prerequisites and detection" aria-current="step">A</a></li><li class="todo"><a href="step-b.html" title="Step B: Foundation and private network">B</a></li><li class="todo"><a href="step-c.html" title="Step C: Supervisor to Planner delegation">C</a></li><li class="todo"><a href="step-d.html" title="Step D: VM specialist and browser">D</a></li><li class="todo"><a href="step-e.html" title="Step E: Microsoft Teams channel">E</a></li><li class="todo"><a href="step-f.html" title="Step F: Observability and remediation">F</a></li><li class="todo"><a href="step-g.html" title="Step G: Provider verification">G</a></li><li class="todo"><a href="step-h.html" title="Step H: Approved VM change">H</a></li><li class="todo"><a href="step-i.html" title="Step I: Incident workflow">I</a></li></ol></nav>
+<p class="eyebrow">Step A of I</p>
+<h1 id="step-a-prerequisites-and-detection">Step A: Prerequisites and detection</h1>
+<div class="glance">
+<p>At a glance</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Purpose</strong></td>
+<td>Confirm the installer VM, your permissions and the subscription are ready, and detect whether a JAWS installation already exists.</td>
+</tr>
+<tr>
+<td><strong>Before you start</strong></td>
+<td><a href="quick-start.html">Quick Start</a> requirements met; repository cloned; <code>az login</code> complete.</td>
+</tr>
+<tr>
+<td><strong>Run</strong></td>
+<td><code>.\installer\Install-Jaws.ps1</code></td>
+</tr>
+<tr>
+<td><strong>Expected result</strong></td>
+<td>Step A prerequisite <strong>PASS</strong>; the installer continues to Step B planning.</td>
+</tr>
+<tr>
+<td><strong>Creates Azure resources?</strong></td>
+<td>No. Step A only reads.</td>
+</tr>
+<tr>
+<td><strong>If it fails</strong></td>
+<td>Follow the repair command in the report, then rerun the same command. See <a href="#troubleshooting">Troubleshooting</a>.</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<h2 id="what-this-step-does">What this step does</h2>
+<p>Step A is a read-only gate. It checks that:</p>
+<ul>
+<li>the required software is installed <strong>and works</strong> (for example, Bicep must compile a file, not just report a version);</li>
+<li>your signed-in account holds the required roles, and they are active rather than merely eligible;</li>
+<li>the required Azure resource providers are registered;</li>
+<li>the target is new. The fresh installation creates a new resource group and never adopts an existing platform.</li>
+</ul>
+<p>Step A records what it expected and what it observed, and prints an exact repair command for each failure. It never installs software or registers providers for you.</p>
+<h2 id="permissions">Prerequisites</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Why it is needed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Subscription <strong>Owner</strong> (active)</td>
+<td>Creates the resource group and resources, and assigns the exact approved roles.</td>
+</tr>
+<tr>
+<td><strong>Foundry User</strong> or <strong>Foundry Owner</strong> at subscription scope</td>
+<td>Sets up Foundry agents and runs live agent tests. One of the two is enough.</td>
+</tr>
+<tr>
+<td><strong>Global Administrator</strong> (active) in the tenant</td>
+<td>The installer's broad setup check for tenant and application setup. Never granted to runtime agents.</td>
+</tr>
+<tr>
+<td><strong>Key Vault Secrets Officer</strong> on the new vault</td>
+<td>Step B grants this to the installer, scoped to the new vault, before storing integration secrets.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Software profiles:</p>
+<ul>
+<li><strong>Installer</strong> (default): PowerShell 7, Git, Azure CLI 2.60 or later, Bicep and the Windows OpenSSH Client.</li>
+<li><strong>Developer</strong> (optional): adds WSL 2, Docker with Linux containers, .NET SDK 10 and Pester 5. Tools outside the selected profile show as <code>NOT_REQUIRED</code>.</li>
+</ul>
+<h2 id="commands">Commands</h2>
+<p><strong>1. Start the installer</strong> from the repository root:</p>
+<pre><code class="language-powershell">.\installer\Install-Jaws.ps1
+</code></pre>
+<p>Choose <strong>1 Accept ALL recommended defaults</strong> or <strong>2 Configure step by step</strong>, then pick your subscription from the numbered list and confirm the tenant. The same command runs Step A and continues into Step B.</p>
+<p><strong>2. Optional: check readiness without installing.</strong> This runs discovery, Step A and Step B readiness, but asks for no credentials, grants no consent and writes nothing to Azure:</p>
+<pre><code class="language-powershell">.\installer\Install-Jaws.ps1 -Experience Recommended -PrepareOnly
+</code></pre>
+<h2 id="expected-result">Expected result</h2>
+<ul>
+<li>Each check shows PASS, or <code>NOT_REQUIRED</code> for tools outside your profile.</li>
+<li>The console reports Step A prerequisite <strong>PASS</strong> and moves to Step B planning.</li>
+<li>A local report under <code>installer\.local</code> records the observed results.</li>
+</ul>
+<h2 id="how-to-verify">How to verify</h2>
+<p>Read the Step A report linked in the console. Every required tool, role and provider should be PASS. To rerun only the read-only prerequisite check for the saved target later:</p>
+<pre><code class="language-powershell">.\installer\Test-JawsInstallationStep.ps1 -Step A
+</code></pre>
+<p>In code, read the Step A report (its path is printed after <code>Evidence:</code>). Choose C# or Python; your choice is remembered on every page:</p>
+<div class="code-tabs"><div role="tablist" aria-label="Programming language"><button type="button" role="tab" id="tabs2-csharp-tab" aria-controls="tabs2-csharp" aria-selected="true" tabindex="0" data-lang="csharp">C#</button><button type="button" role="tab" id="tabs2-python-tab" aria-controls="tabs2-python" aria-selected="false" tabindex="-1" data-lang="python">Python</button></div><div role="tabpanel" id="tabs2-csharp" aria-labelledby="tabs2-csharp-tab" data-lang="csharp" tabindex="0"><p class="panel-title">C#: read the Step A report</p><p class="panel-note">.NET 10 file-based app. <a href="assets/examples/ReadStepAReport.cs" download>Download ReadStepAReport.cs</a></p><p class="panel-run">Run: <code>dotnet run ReadStepAReport.cs -- &lt;report.generated.json&gt;</code></p><pre><code class="language-csharp">// .NET 10 file-based app: dotnet run ReadStepAReport.cs -- &lt;report.generated.json&gt;
+using System.Text.Json;
+
+if (args.Length != 1)
+{
+    Console.Error.WriteLine(&quot;Provide the Step A JSON report path.&quot;);
+    return 2;
+}
+
+try
+{
+    using var report = JsonDocument.Parse(File.ReadAllText(args[0]));
+    var root = report.RootElement;
+    var result = root.GetProperty(&quot;Result&quot;).GetString();
+    Console.WriteLine($&quot;Step A: {result}&quot;);
+    foreach (var check in root.GetProperty(&quot;Checks&quot;).EnumerateArray())
+        Console.WriteLine($&quot;{check.GetProperty(&quot;Name&quot;).GetString()}: {check.GetProperty(&quot;Result&quot;).GetString()}&quot;);
+    // This example reads evidence; it neither approves nor launches Step B.
+    return result == &quot;PASS&quot; ? 0 : 1;
+}
+catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException)
+{
+    Console.Error.WriteLine($&quot;Cannot read Step A report: {error.Message}&quot;);
+    return 2;
+}</code></pre></div><div role="tabpanel" id="tabs2-python" aria-labelledby="tabs2-python-tab" data-lang="python" tabindex="0"><p class="panel-title">Python: read the Step A report</p><p class="panel-note">Python 3 standard library. <a href="assets/examples/read_step_a_report.py" download>Download read_step_a_report.py</a></p><p class="panel-run">Run: <code>python read_step_a_report.py &lt;report.generated.json&gt;</code></p><pre><code class="language-python">&quot;&quot;&quot;Python 3 comparison: python read_step_a_report.py &lt;report.generated.json&gt;.&quot;&quot;&quot;
+import json
+import sys
+from pathlib import Path
+
+
+def main():
+    if len(sys.argv) != 2:
+        print(&quot;Provide the Step A JSON report path.&quot;, file=sys.stderr)
+        return 2
+    try:
+        report = json.loads(Path(sys.argv[1]).read_text(encoding=&quot;utf-8-sig&quot;))
+        print(f&quot;Step A: {report[&#x27;Result&#x27;]}&quot;)
+        for check in report[&quot;Checks&quot;]:
+            print(f&quot;{check[&#x27;Name&#x27;]}: {check[&#x27;Result&#x27;]}&quot;)
+        # Read evidence only; never approve or launch Step B from this example.
+        return 0 if report[&quot;Result&quot;] == &quot;PASS&quot; else 1
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f&quot;Cannot read Step A report: {error}&quot;, file=sys.stderr)
+        return 2
+
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main())</code></pre></div></div>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<ul>
+<li>Every required tool, role and provider check is PASS for the selected profile.</li>
+<li>The subscription, tenant and new target are confirmed by you.</li>
+<li>No Azure resource was created or changed.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A tool is missing or does not work</td>
+<td>Install or repair it with the command the report prints, open a new PowerShell 7 window and rerun.</td>
+</tr>
+<tr>
+<td>A role check fails</td>
+<td>Activate the role (for example through Privileged Identity Management) or ask an administrator to assign it, then sign in again with <code>az login</code>.</td>
+</tr>
+<tr>
+<td>A resource provider is not registered</td>
+<td>Ask a subscription administrator to register it (commands below), then rerun.</td>
+</tr>
+<tr>
+<td>Wrong subscription or target</td>
+<td>Before you approve anything, rerun with <code>-ReviewTarget -PrepareOnly</code> to correct the target and repeat Step A.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Register a reported provider (administrator task; it changes subscription settings):</p>
+<pre><code class="language-powershell">$SubscriptionId = '&lt;your-subscription-id&gt;'
+$Namespace = '&lt;reported-provider-namespace&gt;'
+az provider register --subscription $SubscriptionId --namespace $Namespace --wait
+az provider show --subscription $SubscriptionId --namespace $Namespace --query registrationState -o tsv
+</code></pre>
+<p>The last command should print <code>Registered</code>. For other issues see <a href="troubleshooting.html">Troubleshooting and uninstall</a>.</p>
+<p><strong>Stop charges or start again:</strong> see <a href="troubleshooting.html#uninstall">Uninstall an environment</a>.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="quick-start.html"><small>Previous</small>Quick Start</a><a class="next" href="step-b.html"><small>Next</small>Step B: Foundation and private network</a></nav>
+</div>
+</main>
+</div>
+<footer class="site-footer"><div class="footer-inner"><span><strong>JAWS</strong> Installation Tutorial, public-network edition</span><nav aria-label="Footer"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="troubleshooting.html">Troubleshooting</a></nav><span>Licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</span></div></footer>
+<script src="assets/jaws.js"></script>
+</body>
+</html>

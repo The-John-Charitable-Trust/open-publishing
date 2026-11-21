@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="JAWS Step G: verify the Datadog and ServiceNow integrations and the Engineer agent&#x27;s planning tools, read-only.">
+<title>Step G: Provider verification | JAWS Installation Tutorial</title>
+<link rel="stylesheet" href="assets/jaws.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+<a class="brand" href="index.html">JAWS <span>Installation Tutorial</span></a>
+<nav aria-label="Main"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="step-a.html" aria-current="page">Steps A to I</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+</header>
+<div class="layout">
+<aside class="sidebar" aria-label="Tutorial pages">
+<h2>Overview</h2>
+<a href="index.html">Start here</a>
+<a href="concept-of-operations.html">Concept of Operations</a>
+<a href="quick-start.html">Quick Start</a>
+<h2>Installation steps</h2>
+<a href="step-a.html"><span class="letter">A</span>Prerequisites and detection</a>
+<a href="step-b.html"><span class="letter">B</span>Foundation and private network</a>
+<a href="step-c.html"><span class="letter">C</span>Supervisor to Planner delegation</a>
+<a href="step-d.html"><span class="letter">D</span>VM specialist and browser</a>
+<a href="step-e.html"><span class="letter">E</span>Microsoft Teams channel</a>
+<a href="step-f.html"><span class="letter">F</span>Observability and remediation</a>
+<a href="step-g.html" aria-current="page"><span class="letter">G</span>Provider verification</a>
+<a href="step-h.html"><span class="letter">H</span>Approved VM change</a>
+<a href="step-i.html"><span class="letter">I</span>Incident workflow</a>
+<h2>Reference</h2>
+<a href="troubleshooting.html">Troubleshooting and uninstall</a>
+</aside>
+<main id="content">
+<div class="content">
+<nav class="progress" aria-label="Tutorial progress"><ol><li class="done"><a href="concept-of-operations.html" title="Concept of Operations">ConOps</a></li><li class="done"><a href="quick-start.html" title="Quick Start">Quick Start</a></li><li class="done"><a href="step-a.html" title="Step A: Prerequisites and detection">A</a></li><li class="done"><a href="step-b.html" title="Step B: Foundation and private network">B</a></li><li class="done"><a href="step-c.html" title="Step C: Supervisor to Planner delegation">C</a></li><li class="done"><a href="step-d.html" title="Step D: VM specialist and browser">D</a></li><li class="done"><a href="step-e.html" title="Step E: Microsoft Teams channel">E</a></li><li class="done"><a href="step-f.html" title="Step F: Observability and remediation">F</a></li><li class="current"><a href="step-g.html" title="Step G: Provider verification" aria-current="step">G</a></li><li class="todo"><a href="step-h.html" title="Step H: Approved VM change">H</a></li><li class="todo"><a href="step-i.html" title="Step I: Incident workflow">I</a></li></ol></nav>
+<p class="eyebrow">Step G of I</p>
+<h1 id="step-g-provider-verification">Step G: Provider verification</h1>
+<div class="glance">
+<p>At a glance</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Purpose</strong></td>
+<td>Prove that the agents can read Datadog and ServiceNow and plan a provider change, without changing anything.</td>
+</tr>
+<tr>
+<td><strong>Before you start</strong></td>
+<td><a href="step-f.html">Step F</a> accepted with <strong>both</strong> Datadog and ServiceNow configured and read-tested.</td>
+</tr>
+<tr>
+<td><strong>Run</strong></td>
+<td>Validate, verification-only Install, live test, then Accept.</td>
+</tr>
+<tr>
+<td><strong>Expected result</strong></td>
+<td><code>STEP-G ACCEPTANCE PASS</code>.</td>
+</tr>
+<tr>
+<td><strong>Creates Azure resources?</strong></td>
+<td>No. Step G verifies the Step F configuration and writes nothing to Azure or the providers.</td>
+</tr>
+<tr>
+<td><strong>If it fails</strong></td>
+<td>Open the linked attempt report; rerun after fixing. See <a href="#troubleshooting">Troubleshooting</a>.</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<h2 id="what-this-step-does">What this step does</h2>
+<p>Step G checks the provider configuration that Step F created. In the live test, the Supervisor delegates to the agents, which must call exactly three tools once each and succeed:</p>
+<ul>
+<li><code>datadog_webhook_get</code>: read the JAWS Datadog webhook, if present;</li>
+<li><code>datadog_webhook_plan</code>: produce a dry-run plan with an action hash, without executing it;</li>
+<li><code>servicenow_integration_verify</code>: obtain an OAuth token and read the ServiceNow incident table.</li>
+</ul>
+<p>Any write, unexpected tool, duplicate call or error fails the test. ServiceNow always uses OAuth client credentials; there is no fallback to Basic authentication.</p>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li>Step F accepted, with Datadog and ServiceNow both configured. A skipped provider cannot satisfy Step G.</li>
+<li><strong>Reader</strong> on the inspected resources, and Foundry access to invoke the agents.</li>
+</ul>
+<h2 id="commands">Commands</h2>
+<p><strong>1. Validate.</strong></p>
+<pre><code class="language-powershell">.\installer\Install-JawsStepG.ps1 -Mode Validate -EnvironmentName $EnvironmentName -Experience Recommended
+</code></pre>
+<p><strong>2. Verification-only Install.</strong></p>
+<pre><code class="language-powershell">.\installer\Install-JawsStepG.ps1 -Mode Install -EnvironmentName $EnvironmentName -AcknowledgeStepGInstall
+</code></pre>
+<p><strong>3. Live test.</strong> It calls the model, so it needs your acknowledgement:</p>
+<pre><code class="language-powershell">.\installer\Test-JawsStepGLive.ps1 -EnvironmentName $EnvironmentName -AcknowledgeInferenceCharges
+</code></pre>
+<p><strong>4. Accept.</strong></p>
+<pre><code class="language-powershell">.\installer\Install-JawsStepG.ps1 -Mode Accept -EnvironmentName $EnvironmentName
+</code></pre>
+<h2 id="expected-result">Expected result</h2>
+<p><code>STEP-G ACCEPTANCE PASS</code>, live Datadog and ServiceNow reads, provider tools attached and <strong>no provider write</strong>. The console then offers Step H Validate.</p>
+<h2 id="how-to-verify">How to verify</h2>
+<pre><code class="language-powershell">.\installer\Test-JawsInstallationStep.ps1 -Step G -EnvironmentName $EnvironmentName
+</code></pre>
+<p>In code, read the acceptance receipt <code>installer\.local\jaws-step-g-acceptance.&lt;environment&gt;.generated.json</code> (also printed after <code>Evidence:</code>). Choose C# or Python; your choice is remembered on every page:</p>
+<div class="code-tabs"><div role="tablist" aria-label="Programming language"><button type="button" role="tab" id="tabs10-csharp-tab" aria-controls="tabs10-csharp" aria-selected="true" tabindex="0" data-lang="csharp">C#</button><button type="button" role="tab" id="tabs10-python-tab" aria-controls="tabs10-python" aria-selected="false" tabindex="-1" data-lang="python">Python</button></div><div role="tabpanel" id="tabs10-csharp" aria-labelledby="tabs10-csharp-tab" data-lang="csharp" tabindex="0"><p class="panel-title">C#: read a milestone receipt</p><p class="panel-note">.NET 10 file-based app. <a href="assets/examples/ReadMilestoneReceipt.cs" download>Download ReadMilestoneReceipt.cs</a></p><p class="panel-run">Run: <code>dotnet run ReadMilestoneReceipt.cs -- &lt;receipt.generated.json&gt;</code></p><pre><code class="language-csharp">// .NET file-based app: dotnet run ReadMilestoneReceipt.cs -- &lt;installer/.local/jaws-step-&lt;x&gt;-acceptance.&lt;environment&gt;.generated.json&gt;
+// Reads a JAWS milestone receipt (Steps B to I). Read-only: it never approves,
+// edits a receipt or starts the next step.
+using System.Text.Json;
+
+if (args.Length != 1)
+{
+    Console.Error.WriteLine(&quot;Provide the milestone receipt JSON path.&quot;);
+    return 2;
+}
+
+try
+{
+    using var receipt = JsonDocument.Parse(File.ReadAllText(args[0]));
+    var root = receipt.RootElement;
+    var result = root.GetProperty(&quot;Result&quot;).GetString();
+    Console.WriteLine($&quot;Result: {result}&quot;);
+    // Optional fields differ by step; print the ones this receipt contains.
+    foreach (var name in new[] { &quot;EnvironmentName&quot;, &quot;LiveIncident&quot;, &quot;SecondConversationRecorded&quot;, &quot;CustomerInstallationAccepted&quot; })
+    {
+        if (root.TryGetProperty(name, out var value))
+            Console.WriteLine($&quot;{name}: {(value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText())}&quot;);
+    }
+    return result == &quot;PASS&quot; ? 0 : 1;
+}
+catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException)
+{
+    Console.Error.WriteLine($&quot;Cannot read milestone receipt: {error.Message}&quot;);
+    return 2;
+}</code></pre></div><div role="tabpanel" id="tabs10-python" aria-labelledby="tabs10-python-tab" data-lang="python" tabindex="0"><p class="panel-title">Python: read a milestone receipt</p><p class="panel-note">Python 3 standard library. <a href="assets/examples/read_milestone_receipt.py" download>Download read_milestone_receipt.py</a></p><p class="panel-run">Run: <code>python read_milestone_receipt.py &lt;receipt.generated.json&gt;</code></p><pre><code class="language-python">&quot;&quot;&quot;Python 3 counterpart of ReadMilestoneReceipt.cs.
+
+python read_milestone_receipt.py &lt;installer/.local/jaws-step-&lt;x&gt;-acceptance.&lt;environment&gt;.generated.json&gt;
+Reads a JAWS milestone receipt (Steps B to I). Read-only: it never approves,
+edits a receipt or starts the next step.
+&quot;&quot;&quot;
+import json
+import sys
+from pathlib import Path
+
+OPTIONAL_FIELDS = (&quot;EnvironmentName&quot;, &quot;LiveIncident&quot;, &quot;SecondConversationRecorded&quot;, &quot;CustomerInstallationAccepted&quot;)
+
+
+def main():
+    if len(sys.argv) != 2:
+        print(&quot;Provide the milestone receipt JSON path.&quot;, file=sys.stderr)
+        return 2
+    try:
+        receipt = json.loads(Path(sys.argv[1]).read_text(encoding=&quot;utf-8-sig&quot;))
+        result = receipt[&quot;Result&quot;]
+        print(f&quot;Result: {result}&quot;)
+        # Optional fields differ by step; print the ones this receipt contains.
+        for name in OPTIONAL_FIELDS:
+            if name in receipt:
+                value = receipt[name]
+                print(f&quot;{name}: {value if isinstance(value, str) else json.dumps(value)}&quot;)
+        return 0 if result == &quot;PASS&quot; else 1
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f&quot;Cannot read milestone receipt: {error}&quot;, file=sys.stderr)
+        return 2
+
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main())</code></pre></div></div>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<ul>
+<li>Each of the three tools is called exactly once and succeeds.</li>
+<li>No Azure or provider write occurs.</li>
+<li>ServiceNow uses OAuth client credentials only.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JAWS-STEP-G-001</code></td>
+<td>Install needs <code>-AcknowledgeStepGInstall</code>.</td>
+</tr>
+<tr>
+<td>ServiceNow OAuth returns HTTP 500</td>
+<td>The failure is at the ServiceNow token endpoint, not necessarily the credentials. Ask the ServiceNow administrator to check the OAuth application and server logs at the reported time, then rerun the same Step G command.</td>
+</tr>
+<tr>
+<td>A provider was skipped in Step F</td>
+<td>Configure it in Step F and accept Step F again before Step G.</td>
+</tr>
+<tr>
+<td>Configuration drift detected</td>
+<td>Step G never recreates resources. Repair the drift through a separately approved Step F run.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Failed attempts keep earlier PASS results and your saved configuration. Never edit receipts by hand. More help: <a href="troubleshooting.html">Troubleshooting and uninstall</a>.</p>
+<p><strong>Stop charges or start again:</strong> see <a href="troubleshooting.html#uninstall">Uninstall an environment</a>.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="step-f.html"><small>Previous</small>Step F: Observability and remediation</a><a class="next" href="step-h.html"><small>Next</small>Step H: Approved VM change</a></nav>
+</div>
+</main>
+</div>
+<footer class="site-footer"><div class="footer-inner"><span><strong>JAWS</strong> Installation Tutorial, public-network edition</span><nav aria-label="Footer"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="troubleshooting.html">Troubleshooting</a></nav><span>Licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</span></div></footer>
+<script src="assets/jaws.js"></script>
+</body>
+</html>

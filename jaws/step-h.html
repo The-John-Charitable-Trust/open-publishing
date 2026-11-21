@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="JAWS Step H: prove one human-approved VM restart through the Supervisor, verified independently.">
+<title>Step H: Approved VM change | JAWS Installation Tutorial</title>
+<link rel="stylesheet" href="assets/jaws.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+<a class="brand" href="index.html">JAWS <span>Installation Tutorial</span></a>
+<nav aria-label="Main"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="step-a.html" aria-current="page">Steps A to I</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+</header>
+<div class="layout">
+<aside class="sidebar" aria-label="Tutorial pages">
+<h2>Overview</h2>
+<a href="index.html">Start here</a>
+<a href="concept-of-operations.html">Concept of Operations</a>
+<a href="quick-start.html">Quick Start</a>
+<h2>Installation steps</h2>
+<a href="step-a.html"><span class="letter">A</span>Prerequisites and detection</a>
+<a href="step-b.html"><span class="letter">B</span>Foundation and private network</a>
+<a href="step-c.html"><span class="letter">C</span>Supervisor to Planner delegation</a>
+<a href="step-d.html"><span class="letter">D</span>VM specialist and browser</a>
+<a href="step-e.html"><span class="letter">E</span>Microsoft Teams channel</a>
+<a href="step-f.html"><span class="letter">F</span>Observability and remediation</a>
+<a href="step-g.html"><span class="letter">G</span>Provider verification</a>
+<a href="step-h.html" aria-current="page"><span class="letter">H</span>Approved VM change</a>
+<a href="step-i.html"><span class="letter">I</span>Incident workflow</a>
+<h2>Reference</h2>
+<a href="troubleshooting.html">Troubleshooting and uninstall</a>
+</aside>
+<main id="content">
+<div class="content">
+<nav class="progress" aria-label="Tutorial progress"><ol><li class="done"><a href="concept-of-operations.html" title="Concept of Operations">ConOps</a></li><li class="done"><a href="quick-start.html" title="Quick Start">Quick Start</a></li><li class="done"><a href="step-a.html" title="Step A: Prerequisites and detection">A</a></li><li class="done"><a href="step-b.html" title="Step B: Foundation and private network">B</a></li><li class="done"><a href="step-c.html" title="Step C: Supervisor to Planner delegation">C</a></li><li class="done"><a href="step-d.html" title="Step D: VM specialist and browser">D</a></li><li class="done"><a href="step-e.html" title="Step E: Microsoft Teams channel">E</a></li><li class="done"><a href="step-f.html" title="Step F: Observability and remediation">F</a></li><li class="done"><a href="step-g.html" title="Step G: Provider verification">G</a></li><li class="current"><a href="step-h.html" title="Step H: Approved VM change" aria-current="step">H</a></li><li class="todo"><a href="step-i.html" title="Step I: Incident workflow">I</a></li></ol></nav>
+<p class="eyebrow">Step H of I</p>
+<h1 id="step-h-approved-vm-change">Step H: Approved VM change</h1>
+<div class="glance">
+<p>At a glance</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Purpose</strong></td>
+<td>Prove the governed change path end to end: one VM restart, requested in a Supervisor conversation, approved by a person and verified independently.</td>
+</tr>
+<tr>
+<td><strong>Before you start</strong></td>
+<td><a href="step-g.html">Step G</a> accepted. A maintenance window for the remediation target VM, because it will restart.</td>
+</tr>
+<tr>
+<td><strong>Run</strong></td>
+<td><code>.\installer\Install-JawsStepH.ps1 -Mode Validate -EnvironmentName $EnvironmentName -Experience Recommended</code> and follow the prompts.</td>
+</tr>
+<tr>
+<td><strong>Expected result</strong></td>
+<td><code>STEP-H ACCEPTANCE PASS</code>.</td>
+</tr>
+<tr>
+<td><strong>Creates Azure resources?</strong></td>
+<td>No. It restarts the remediation target VM once, only after your approval in the conversation.</td>
+</tr>
+<tr>
+<td><strong>If it fails</strong></td>
+<td>Read the error code, then rerun only the read steps. <strong>Never restart the VM again to retry.</strong> See <a href="#troubleshooting">Troubleshooting</a>.</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<h2 id="what-this-step-does">What this step does</h2>
+<p>Step H proves one exact <code>vm.restart</code> on the remediation target VM saved in Step F. The installer never submits the restart or approves it. Instead:</p>
+<ol>
+<li><strong>Plan.</strong> The installer prints the exact VM, action, action hash, a disruption warning and a one-time challenge for you to use in the conversation.</li>
+<li><strong>Converse and approve.</strong> In a Supervisor conversation, you ask for the planned restart. Microsoft Foundry pauses the tool call and shows a native approval request. You approve it there.</li>
+<li><strong>Execute.</strong> The remediation tool restarts the VM using your delegated (on-behalf-of) permissions and reads back its running state.</li>
+<li><strong>Record and verify.</strong> The installer reads the conversation's platform events and confirms the restart in the Azure activity log. Your own notes or exported transcripts never count as proof.</li>
+</ol>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li>Step G accepted; Step F infrastructure and the remediation target VM in place.</li>
+<li><strong>Reader</strong> on the VM and its dependencies, and Foundry permission to invoke the Supervisor.</li>
+<li>The runtime identity must already be allowed to perform the planned action on that VM. Creating missing grants needs a separately authorized role-assignment administrator.</li>
+</ul>
+<h2 id="commands">Commands</h2>
+<p><strong>1. Validate and continue.</strong> Recommended offers each next step in turn (Install, Plan, Record, Verify, Accept):</p>
+<pre><code class="language-powershell">.\installer\Install-JawsStepH.ps1 -Mode Validate -EnvironmentName $EnvironmentName -Experience Recommended
+</code></pre>
+<p><strong>2. Complete the conversation.</strong> Use the Supervisor (for example in Teams) to request the planned restart and approve the native approval request.</p>
+<p><strong>3. Resume at a specific point</strong> (these commands never perform or authorize a restart):</p>
+<pre><code class="language-powershell">.\installer\Test-JawsStepHLive.ps1 -Mode Plan -EnvironmentName $EnvironmentName -Experience Recommended
+.\installer\Record-JawsStepHLive.ps1 -EnvironmentName $EnvironmentName `
+  -ConversationId '&lt;conversation-id&gt;' -Experience Recommended
+.\installer\Test-JawsStepHLive.ps1 -Mode Verify -EnvironmentName $EnvironmentName `
+  -Experience Recommended -NonInteractive
+</code></pre>
+<h2 id="expected-result">Expected result</h2>
+<p><code>STEP-H ACCEPTANCE PASS</code>. Acceptance requires the exact target, the challenge, the platform approval, the approving user, the delegated execution, a successful restart and an independent running-state read. Accept then offers Step I with a default of <strong>No</strong>.</p>
+<h2 id="how-to-verify">How to verify</h2>
+<p>Check that the VM shows <strong>Running</strong> in the Azure portal and that the activity log contains one restart by the approving user. To re-run the read-only checks:</p>
+<pre><code class="language-powershell">.\installer\Test-JawsStepHLive.ps1 -Mode Verify -EnvironmentName $EnvironmentName `
+  -Experience Recommended -NonInteractive
+</code></pre>
+<p>In code, read the acceptance receipt <code>installer\.local\jaws-step-h-acceptance.&lt;environment&gt;.generated.json</code> (also printed after <code>Evidence:</code>). Choose C# or Python; your choice is remembered on every page:</p>
+<div class="code-tabs"><div role="tablist" aria-label="Programming language"><button type="button" role="tab" id="tabs11-csharp-tab" aria-controls="tabs11-csharp" aria-selected="true" tabindex="0" data-lang="csharp">C#</button><button type="button" role="tab" id="tabs11-python-tab" aria-controls="tabs11-python" aria-selected="false" tabindex="-1" data-lang="python">Python</button></div><div role="tabpanel" id="tabs11-csharp" aria-labelledby="tabs11-csharp-tab" data-lang="csharp" tabindex="0"><p class="panel-title">C#: read a milestone receipt</p><p class="panel-note">.NET 10 file-based app. <a href="assets/examples/ReadMilestoneReceipt.cs" download>Download ReadMilestoneReceipt.cs</a></p><p class="panel-run">Run: <code>dotnet run ReadMilestoneReceipt.cs -- &lt;receipt.generated.json&gt;</code></p><pre><code class="language-csharp">// .NET file-based app: dotnet run ReadMilestoneReceipt.cs -- &lt;installer/.local/jaws-step-&lt;x&gt;-acceptance.&lt;environment&gt;.generated.json&gt;
+// Reads a JAWS milestone receipt (Steps B to I). Read-only: it never approves,
+// edits a receipt or starts the next step.
+using System.Text.Json;
+
+if (args.Length != 1)
+{
+    Console.Error.WriteLine(&quot;Provide the milestone receipt JSON path.&quot;);
+    return 2;
+}
+
+try
+{
+    using var receipt = JsonDocument.Parse(File.ReadAllText(args[0]));
+    var root = receipt.RootElement;
+    var result = root.GetProperty(&quot;Result&quot;).GetString();
+    Console.WriteLine($&quot;Result: {result}&quot;);
+    // Optional fields differ by step; print the ones this receipt contains.
+    foreach (var name in new[] { &quot;EnvironmentName&quot;, &quot;LiveIncident&quot;, &quot;SecondConversationRecorded&quot;, &quot;CustomerInstallationAccepted&quot; })
+    {
+        if (root.TryGetProperty(name, out var value))
+            Console.WriteLine($&quot;{name}: {(value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText())}&quot;);
+    }
+    return result == &quot;PASS&quot; ? 0 : 1;
+}
+catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException)
+{
+    Console.Error.WriteLine($&quot;Cannot read milestone receipt: {error.Message}&quot;);
+    return 2;
+}</code></pre></div><div role="tabpanel" id="tabs11-python" aria-labelledby="tabs11-python-tab" data-lang="python" tabindex="0"><p class="panel-title">Python: read a milestone receipt</p><p class="panel-note">Python 3 standard library. <a href="assets/examples/read_milestone_receipt.py" download>Download read_milestone_receipt.py</a></p><p class="panel-run">Run: <code>python read_milestone_receipt.py &lt;receipt.generated.json&gt;</code></p><pre><code class="language-python">&quot;&quot;&quot;Python 3 counterpart of ReadMilestoneReceipt.cs.
+
+python read_milestone_receipt.py &lt;installer/.local/jaws-step-&lt;x&gt;-acceptance.&lt;environment&gt;.generated.json&gt;
+Reads a JAWS milestone receipt (Steps B to I). Read-only: it never approves,
+edits a receipt or starts the next step.
+&quot;&quot;&quot;
+import json
+import sys
+from pathlib import Path
+
+OPTIONAL_FIELDS = (&quot;EnvironmentName&quot;, &quot;LiveIncident&quot;, &quot;SecondConversationRecorded&quot;, &quot;CustomerInstallationAccepted&quot;)
+
+
+def main():
+    if len(sys.argv) != 2:
+        print(&quot;Provide the milestone receipt JSON path.&quot;, file=sys.stderr)
+        return 2
+    try:
+        receipt = json.loads(Path(sys.argv[1]).read_text(encoding=&quot;utf-8-sig&quot;))
+        result = receipt[&quot;Result&quot;]
+        print(f&quot;Result: {result}&quot;)
+        # Optional fields differ by step; print the ones this receipt contains.
+        for name in OPTIONAL_FIELDS:
+            if name in receipt:
+                value = receipt[name]
+                print(f&quot;{name}: {value if isinstance(value, str) else json.dumps(value)}&quot;)
+        return 0 if result == &quot;PASS&quot; else 1
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f&quot;Cannot read milestone receipt: {error}&quot;, file=sys.stderr)
+        return 2
+
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main())</code></pre></div></div>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<ul>
+<li>The restart was approved through the platform's native approval, by the recorded user.</li>
+<li>The tool ran with delegated permissions and the VM's running state was read back independently.</li>
+<li>The Azure activity log corroborates exactly the planned restart.</li>
+<li>Failed attempts never overwrite an earlier PASS.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning and action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JAWS-STEP-H-PLAN</code></td>
+<td>The plan expired (after 24 hours) or code, identity or parent evidence changed. Keep the attempt and request a new plan with <code>-NewPlan</code>. Never repeat an unknown restart.</td>
+</tr>
+<tr>
+<td><code>JAWS-STEP-H-TRACE</code> or <code>JAWS-STEP-H-PROOF</code></td>
+<td>The conversation did not show the required approved calls. Review the existing conversation with its administrator.</td>
+</tr>
+<tr>
+<td><code>JAWS-STEP-H-ACTIVITY</code></td>
+<td>The activity log may not have caught up yet. Wait, then rerun Record or Verify only. Do not restart the VM again.</td>
+</tr>
+<tr>
+<td><code>JAWS-STEP-H-LOCK</code></td>
+<td>Another operation is using this environment. Wait for it to finish; nothing was changed.</td>
+</tr>
+<tr>
+<td>Legacy runtime metadata</td>
+<td>The deployed tool service predates this check. A separately reviewed Step F image update is required first.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Failed attempts never overwrite an earlier PASS. More help: <a href="troubleshooting.html">Troubleshooting and uninstall</a>.</p>
+<p><strong>Stop charges or start again:</strong> see <a href="troubleshooting.html#uninstall">Uninstall an environment</a>.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="step-g.html"><small>Previous</small>Step G: Provider verification</a><a class="next" href="step-i.html"><small>Next</small>Step I: Incident workflow</a></nav>
+</div>
+</main>
+</div>
+<footer class="site-footer"><div class="footer-inner"><span><strong>JAWS</strong> Installation Tutorial, public-network edition</span><nav aria-label="Footer"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="troubleshooting.html">Troubleshooting</a></nav><span>Licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</span></div></footer>
+<script src="assets/jaws.js"></script>
+</body>
+</html>

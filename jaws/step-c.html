@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="JAWS Step C: connect the Supervisor to the Investigation Planner agent and prove live agent-to-agent delegation.">
+<title>Step C: Supervisor to Planner delegation | JAWS Installation Tutorial</title>
+<link rel="stylesheet" href="assets/jaws.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+<a class="brand" href="index.html">JAWS <span>Installation Tutorial</span></a>
+<nav aria-label="Main"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="step-a.html" aria-current="page">Steps A to I</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+</header>
+<div class="layout">
+<aside class="sidebar" aria-label="Tutorial pages">
+<h2>Overview</h2>
+<a href="index.html">Start here</a>
+<a href="concept-of-operations.html">Concept of Operations</a>
+<a href="quick-start.html">Quick Start</a>
+<h2>Installation steps</h2>
+<a href="step-a.html"><span class="letter">A</span>Prerequisites and detection</a>
+<a href="step-b.html"><span class="letter">B</span>Foundation and private network</a>
+<a href="step-c.html" aria-current="page"><span class="letter">C</span>Supervisor to Planner delegation</a>
+<a href="step-d.html"><span class="letter">D</span>VM specialist and browser</a>
+<a href="step-e.html"><span class="letter">E</span>Microsoft Teams channel</a>
+<a href="step-f.html"><span class="letter">F</span>Observability and remediation</a>
+<a href="step-g.html"><span class="letter">G</span>Provider verification</a>
+<a href="step-h.html"><span class="letter">H</span>Approved VM change</a>
+<a href="step-i.html"><span class="letter">I</span>Incident workflow</a>
+<h2>Reference</h2>
+<a href="troubleshooting.html">Troubleshooting and uninstall</a>
+</aside>
+<main id="content">
+<div class="content">
+<nav class="progress" aria-label="Tutorial progress"><ol><li class="done"><a href="concept-of-operations.html" title="Concept of Operations">ConOps</a></li><li class="done"><a href="quick-start.html" title="Quick Start">Quick Start</a></li><li class="done"><a href="step-a.html" title="Step A: Prerequisites and detection">A</a></li><li class="done"><a href="step-b.html" title="Step B: Foundation and private network">B</a></li><li class="current"><a href="step-c.html" title="Step C: Supervisor to Planner delegation" aria-current="step">C</a></li><li class="todo"><a href="step-d.html" title="Step D: VM specialist and browser">D</a></li><li class="todo"><a href="step-e.html" title="Step E: Microsoft Teams channel">E</a></li><li class="todo"><a href="step-f.html" title="Step F: Observability and remediation">F</a></li><li class="todo"><a href="step-g.html" title="Step G: Provider verification">G</a></li><li class="todo"><a href="step-h.html" title="Step H: Approved VM change">H</a></li><li class="todo"><a href="step-i.html" title="Step I: Incident workflow">I</a></li></ol></nav>
+<p class="eyebrow">Step C of I</p>
+<h1 id="step-c-supervisor-to-planner-delegation">Step C: Supervisor to Planner delegation</h1>
+<div class="glance">
+<p>At a glance</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Purpose</strong></td>
+<td>Let the Supervisor delegate investigations to the Investigation Planner agent over A2A, and prove it with a live call.</td>
+</tr>
+<tr>
+<td><strong>Before you start</strong></td>
+<td><a href="step-b.html">Step B</a> PASS. Same installer VM, checkout and Windows user.</td>
+</tr>
+<tr>
+<td><strong>Run</strong></td>
+<td><code>.\installer\Install-JawsThroughStepC.ps1 -EnvironmentName $EnvironmentName</code></td>
+</tr>
+<tr>
+<td><strong>Expected result</strong></td>
+<td><code>CLOSED</code>, <code>StepCAccepted: true</code> and live Supervisor to Planner evidence <code>TASK_STATE_COMPLETED</code>.</td>
+</tr>
+<tr>
+<td><strong>Creates Azure resources?</strong></td>
+<td>Yes, after approval: the Planner agent, an A2A connection, a toolbox, two scoped role assignments and a new Supervisor version.</td>
+</tr>
+<tr>
+<td><strong>If it fails</strong></td>
+<td>Open the linked report and rerun the same command. See <a href="#troubleshooting">Troubleshooting</a>.</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<h2 id="what-this-step-does">What this step does</h2>
+<ul>
+<li>Creates the <strong>Investigation Planner</strong>, a prompt-based agent that returns a read-only investigation plan.</li>
+<li>Creates a remote A2A connection and a versioned toolbox so the Supervisor can call the Planner, authenticated with the agent's own identity token.</li>
+<li>Grants the Supervisor <strong>Foundry User</strong> on the project and <strong>Foundry Agent Consumer</strong> on the Planner only. The Supervisor never receives Owner.</li>
+<li>Publishes at most one new Supervisor version that routes to the Planner. Earlier versions are kept.</li>
+</ul>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li>Step B accepted, using the command Step B printed. It already contains your checkout path and environment name.</li>
+<li><strong>Foundry User</strong> on the project and <strong>Foundry Project Manager</strong> on the Foundry resource, plus permission to assign roles at the project and Planner scope.</li>
+</ul>
+<h2 id="commands">Commands</h2>
+<p><strong>1. Review the plan and install.</strong> The command shows a plan and cost report, then asks for approval of each correction. Enter selects No.</p>
+<pre><code class="language-powershell">.\installer\Install-JawsThroughStepC.ps1 -EnvironmentName $EnvironmentName
+</code></pre>
+<p><strong>2. Optional: plan only.</strong> For change review or automation, print the plan and exact install command without installing:</p>
+<pre><code class="language-powershell">.\installer\Install-JawsThroughStepC.ps1 -Mode Plan -EnvironmentName $EnvironmentName -NonInteractive
+</code></pre>
+<p><strong>3. Run the live delegation test.</strong> This calls the model, so it needs your acknowledgement of inference charges:</p>
+<pre><code class="language-powershell">.\installer\Test-JawsInstallationStep.ps1 -Step C -EnvironmentName $EnvironmentName -AcknowledgeInferenceCharges
+</code></pre>
+<h2 id="expected-result">Expected result</h2>
+<ul>
+<li><code>CLOSED</code> and <code>StepCAccepted: true</code>.</li>
+<li>Evidence of a live Supervisor to Planner task with state <code>TASK_STATE_COMPLETED</code>.</li>
+<li><code>PlatformInstallationAccepted: false</code> is normal here; it only means Steps D to I remain.</li>
+<li>The console prints the Step D command.</li>
+</ul>
+<p><code>VALIDATED</code> without the live test means configuration only; it is not Step C acceptance.</p>
+<h2 id="how-to-verify">How to verify</h2>
+<p>Run the read-only configuration check at any time. It makes no changes and calls no model:</p>
+<pre><code class="language-powershell">.\installer\Test-JawsInstallationStep.ps1 -Step C -EnvironmentName $EnvironmentName
+</code></pre>
+<p>In code, read the acceptance receipt <code>installer\.local\jaws-step-c-acceptance.&lt;environment&gt;.generated.json</code> (also printed after <code>Evidence:</code>). Choose C# or Python; your choice is remembered on every page:</p>
+<div class="code-tabs"><div role="tablist" aria-label="Programming language"><button type="button" role="tab" id="tabs5-csharp-tab" aria-controls="tabs5-csharp" aria-selected="true" tabindex="0" data-lang="csharp">C#</button><button type="button" role="tab" id="tabs5-python-tab" aria-controls="tabs5-python" aria-selected="false" tabindex="-1" data-lang="python">Python</button></div><div role="tabpanel" id="tabs5-csharp" aria-labelledby="tabs5-csharp-tab" data-lang="csharp" tabindex="0"><p class="panel-title">C#: read a milestone receipt</p><p class="panel-note">.NET 10 file-based app. <a href="assets/examples/ReadMilestoneReceipt.cs" download>Download ReadMilestoneReceipt.cs</a></p><p class="panel-run">Run: <code>dotnet run ReadMilestoneReceipt.cs -- &lt;receipt.generated.json&gt;</code></p><pre><code class="language-csharp">// .NET file-based app: dotnet run ReadMilestoneReceipt.cs -- &lt;installer/.local/jaws-step-&lt;x&gt;-acceptance.&lt;environment&gt;.generated.json&gt;
+// Reads a JAWS milestone receipt (Steps B to I). Read-only: it never approves,
+// edits a receipt or starts the next step.
+using System.Text.Json;
+
+if (args.Length != 1)
+{
+    Console.Error.WriteLine(&quot;Provide the milestone receipt JSON path.&quot;);
+    return 2;
+}
+
+try
+{
+    using var receipt = JsonDocument.Parse(File.ReadAllText(args[0]));
+    var root = receipt.RootElement;
+    var result = root.GetProperty(&quot;Result&quot;).GetString();
+    Console.WriteLine($&quot;Result: {result}&quot;);
+    // Optional fields differ by step; print the ones this receipt contains.
+    foreach (var name in new[] { &quot;EnvironmentName&quot;, &quot;LiveIncident&quot;, &quot;SecondConversationRecorded&quot;, &quot;CustomerInstallationAccepted&quot; })
+    {
+        if (root.TryGetProperty(name, out var value))
+            Console.WriteLine($&quot;{name}: {(value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText())}&quot;);
+    }
+    return result == &quot;PASS&quot; ? 0 : 1;
+}
+catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException)
+{
+    Console.Error.WriteLine($&quot;Cannot read milestone receipt: {error.Message}&quot;);
+    return 2;
+}</code></pre></div><div role="tabpanel" id="tabs5-python" aria-labelledby="tabs5-python-tab" data-lang="python" tabindex="0"><p class="panel-title">Python: read a milestone receipt</p><p class="panel-note">Python 3 standard library. <a href="assets/examples/read_milestone_receipt.py" download>Download read_milestone_receipt.py</a></p><p class="panel-run">Run: <code>python read_milestone_receipt.py &lt;receipt.generated.json&gt;</code></p><pre><code class="language-python">&quot;&quot;&quot;Python 3 counterpart of ReadMilestoneReceipt.cs.
+
+python read_milestone_receipt.py &lt;installer/.local/jaws-step-&lt;x&gt;-acceptance.&lt;environment&gt;.generated.json&gt;
+Reads a JAWS milestone receipt (Steps B to I). Read-only: it never approves,
+edits a receipt or starts the next step.
+&quot;&quot;&quot;
+import json
+import sys
+from pathlib import Path
+
+OPTIONAL_FIELDS = (&quot;EnvironmentName&quot;, &quot;LiveIncident&quot;, &quot;SecondConversationRecorded&quot;, &quot;CustomerInstallationAccepted&quot;)
+
+
+def main():
+    if len(sys.argv) != 2:
+        print(&quot;Provide the milestone receipt JSON path.&quot;, file=sys.stderr)
+        return 2
+    try:
+        receipt = json.loads(Path(sys.argv[1]).read_text(encoding=&quot;utf-8-sig&quot;))
+        result = receipt[&quot;Result&quot;]
+        print(f&quot;Result: {result}&quot;)
+        # Optional fields differ by step; print the ones this receipt contains.
+        for name in OPTIONAL_FIELDS:
+            if name in receipt:
+                value = receipt[name]
+                print(f&quot;{name}: {value if isinstance(value, str) else json.dumps(value)}&quot;)
+        return 0 if result == &quot;PASS&quot; else 1
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f&quot;Cannot read milestone receipt: {error}&quot;, file=sys.stderr)
+        return 2
+
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main())</code></pre></div></div>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<ul>
+<li>The active Supervisor version routes to the Planner through the A2A connection with the agent's identity token.</li>
+<li>Only the two scoped role assignments exist; the Supervisor has no Owner role.</li>
+<li>A live delegation completes with <code>TASK_STATE_COMPLETED</code>.</li>
+<li>A rerun creates no extra versions or role assignments.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BLOCKED</code> with a missing dependency</td>
+<td>Open the linked report, fix the named gate and rerun the same command.</td>
+</tr>
+<tr>
+<td>Model rate limit during the live test</td>
+<td>Wait for the limit to reset, or review capacity separately. JAWS never raises quota automatically.</td>
+</tr>
+<tr>
+<td>You declined a correction</td>
+<td>Choose <strong>Install</strong> to return to approval, <strong>Pause</strong> to keep progress, or <strong>Exit</strong>.</td>
+</tr>
+<tr>
+<td>Code, identity or scope changed since approval</td>
+<td>Rerun with <code>-Mode Plan</code> and review the new plan; old approvals do not carry over.</td>
+</tr>
+</tbody>
+</table></div>
+<p>More help: <a href="troubleshooting.html">Troubleshooting and uninstall</a>.</p>
+<p><strong>Stop charges or start again:</strong> see <a href="troubleshooting.html#uninstall">Uninstall an environment</a>.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="step-b.html"><small>Previous</small>Step B: Foundation and private network</a><a class="next" href="step-d.html"><small>Next</small>Step D: VM specialist and browser</a></nav>
+</div>
+</main>
+</div>
+<footer class="site-footer"><div class="footer-inner"><span><strong>JAWS</strong> Installation Tutorial, public-network edition</span><nav aria-label="Footer"><a href="index.html">Start here</a><a href="concept-of-operations.html">Concept of Operations</a><a href="quick-start.html">Quick Start</a><a href="troubleshooting.html">Troubleshooting</a></nav><span>Licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.</span></div></footer>
+<script src="assets/jaws.js"></script>
+</body>
+</html>
