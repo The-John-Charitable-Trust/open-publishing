@@ -37,6 +37,9 @@
 <div class="content">
 <nav class="progress" aria-label="Tutorial progress"><ol><li class="done"><a href="concept-of-operations.html" title="Concept of Operations">ConOps</a></li><li class="current"><a href="quick-start.html" title="Quick Start" aria-current="step">Quick Start</a></li><li class="todo"><a href="step-a.html" title="Step A: Prerequisites and detection">A</a></li><li class="todo"><a href="step-b.html" title="Step B: Foundation and private network">B</a></li><li class="todo"><a href="step-c.html" title="Step C: Supervisor to Planner delegation">C</a></li><li class="todo"><a href="step-d.html" title="Step D: VM specialist and browser">D</a></li><li class="todo"><a href="step-e.html" title="Step E: Microsoft Teams channel">E</a></li><li class="todo"><a href="step-f.html" title="Step F: Observability and remediation">F</a></li><li class="todo"><a href="step-g.html" title="Step G: Provider verification">G</a></li><li class="todo"><a href="step-h.html" title="Step H: Approved VM change">H</a></li><li class="todo"><a href="step-i.html" title="Step I: Incident workflow">I</a></li></ol></nav>
 <h1 id="quick-start">Quick Start</h1>
+<blockquote>
+<p><strong>Draft for review, November 2026; updated after the remaining development.</strong> This page documents the installer as it works today. The one-intake, one-approval Quick Start is planned and marked as coming next.</p>
+</blockquote>
 <p class="lead">Everything you need to install JAWS on one page. Each step links to its full page with expected results and troubleshooting.</p>
 
 <h2 id="before-you-begin">Before you begin</h2>
@@ -70,11 +73,11 @@
 </tr>
 <tr>
 <td>Resource providers</td>
-<td>Registered in the subscription: <code>Microsoft.App</code>, <code>Microsoft.CognitiveServices</code>, <code>Microsoft.ContainerRegistry</code>, <code>Microsoft.KeyVault</code>, <code>Microsoft.ManagedIdentity</code>, <code>Microsoft.Storage</code>, <code>Microsoft.DocumentDB</code>, <code>Microsoft.Search</code>, <code>Microsoft.OperationalInsights</code>, <code>Microsoft.Compute</code>, <code>Microsoft.Network</code> and <code>Microsoft.Authorization</code>.</td>
+<td>Registered in the subscription: <code>Microsoft.App</code>, <code>Microsoft.CognitiveServices</code>, <code>Microsoft.ContainerRegistry</code>, <code>Microsoft.KeyVault</code>, <code>Microsoft.ManagedIdentity</code>, <code>Microsoft.Storage</code>, <code>Microsoft.DocumentDB</code>, <code>Microsoft.Search</code>, <code>Microsoft.OperationalInsights</code>, <code>Microsoft.Compute</code>, <code>Microsoft.Network</code>, <code>Microsoft.Authorization</code> and <code>Microsoft.BotService</code> (Step E Teams bot).</td>
 </tr>
 <tr>
-<td>Model quota</td>
-<td>Capacity for the recommended <code>gpt-5.4-mini</code> GlobalStandard deployment in your region.</td>
+<td>Subscription quotas</td>
+<td>Check these <strong>days before installing</strong>, because some increases take up to two business days. In your region you need 2 Container Apps environments (1 without ServiceNow; some subscriptions allow only 1), vCPUs for the Step F VM, 240K TPM of <code>gpt-5.4-mini</code> GlobalStandard, and room for 1 Foundry account, 1 Basic AI Search service and 2 storage accounts. Run <code>pwsh -File installer\Test-JawsSubscriptionQuotas.ps1 -SubscriptionId &lt;id&gt; -Location &lt;region&gt;</code>. It only reads, and it lists anything short with what to request. Quota cannot be borrowed from another subscription.</td>
 </tr>
 <tr>
 <td>Optional integrations</td>
@@ -97,9 +100,9 @@ az login
 <h3 id="steps-a-and-b-prerequisites-and-foundation">Steps A and B: prerequisites and foundation</h3>
 <pre><code class="language-powershell">.\installer\Install-Jaws.ps1
 </code></pre>
-<p>Choose <strong>1 Accept ALL recommended defaults</strong> (the default) or <strong>2 Configure step by step</strong>, then select your subscription. Step A checks prerequisites without changing Azure; Step B shows what it will create and asks for one confirmation.</p>
+<p>This starts the <strong>Quick Start</strong> (<code>Install-JawsQuickStart.ps1</code>). Choose <strong>1 Accept ALL recommended defaults</strong> (the default) or <strong>2 Configure step by step</strong>, then select your subscription. Step A checks prerequisites without changing Azure. Step A also registers any missing resource providers and installs the Azure CLI <code>containerapp</code> extension, each only after you answer Yes (Enter selects No), picks an environment name that no other installation in your Entra tenant uses, and checks the subscription quotas the whole installation needs (Container Apps environments: one, or two with ServiceNow; vCPUs for the Step F VM) before anything is created. Then Step B shows what it will create and asks for <strong>one</strong> confirmation, then installs the foundation and runs Step B's independent validation without further questions.</p>
 <p><strong>Expected:</strong> Step A prerequisite PASS, then <code>STEP-B PASS</code> with a link to the acceptance report. <a href="step-a.html">Step A</a> · <a href="step-b.html">Step B</a></p>
-<h3 id="steps-c-to-i">Steps C to I</h3>
+<h3 id="steps-c-to-e">Steps C to E</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -124,29 +127,59 @@ az login
 <td><code>.\installer\Install-JawsStepE.ps1 -Mode Validate -EnvironmentName $EnvironmentName</code></td>
 <td><code>STEP-E ACCEPTANCE PASS</code> and a recorded Teams reply</td>
 </tr>
+</tbody>
+</table></div>
+<p>Each command starts its step with a read-only <strong>Validate</strong>. The installer then prints the next command (Install, live test or Accept) for you to run. Each step page lists all of them.</p>
+<h3 id="steps-f-to-i-delegated-user-deployment">Steps F to I (delegated-user deployment)</h3>
+<p>In the delegated-user deployment every agent hop runs <strong>as you</strong>: the Supervisor reaches its specialists through the <strong>delegation bridge</strong>, and live tests sign you in with a device code you can complete on any device, such as your phone. Two things are needed once:</p>
+<ul>
+<li>The <strong>deployment profile</strong>, saved protected on the installer VM: <code>.\installer\Set-JawsDelegatedDeploymentProfile.ps1 -SourcePath &lt;your filled-in copy of installer\config\delegated-deployment-profile.example.json&gt;</code>. Delete the plain copy afterwards.</li>
+<li>The verified <strong>test-client receipt</strong> from Gate 0 (<code>$Receipt</code> below) and its SHA-256 (<code>$ReceiptSha = (Get-FileHash $Receipt).Hash</code>).</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What you do</th>
+<th>Expected result</th>
+</tr>
+</thead>
+<tbody>
 <tr>
 <td><a href="step-f.html">F</a></td>
-<td><code>.\installer\Install-JawsStepF.ps1 -Mode Validate -EnvironmentName $EnvironmentName</code></td>
-<td><code>STEP-F ACCEPTANCE PASS</code></td>
+<td>Install the specialists and MCP servers, then the bridge gates and the delegated Step F acceptance (see the Step F page)</td>
+<td><code>VERIFIED_DELEGATED_STEP_F_PROBES</code> for all nine probes, then the delegated acceptance receipt</td>
 </tr>
 <tr>
 <td><a href="step-g.html">G</a></td>
-<td><code>.\installer\Install-JawsStepG.ps1 -Mode Validate -EnvironmentName $EnvironmentName</code></td>
-<td><code>STEP-G ACCEPTANCE PASS</code></td>
+<td><code>.\installer\Install-JawsStepG.ps1 -Mode Install -EnvironmentName $EnvironmentName -Experience Recommended -AcknowledgeStepGInstall</code>, then <code>.\installer\Test-JawsStepGLive.ps1 -EnvironmentName $EnvironmentName -AcknowledgeInferenceCharges -DelegatedTestClientReceiptPath $Receipt -DelegatedTestClientReceiptSha256 $ReceiptSha</code> (sign in once), then <code>-Mode Accept</code></td>
+<td><code>STEP-G LIVE PASS</code>, provider write attempted <code>False</code></td>
 </tr>
 <tr>
 <td><a href="step-h.html">H</a></td>
-<td><code>.\installer\Install-JawsStepH.ps1 -Mode Validate -EnvironmentName $EnvironmentName</code></td>
-<td><code>STEP-H ACCEPTANCE PASS</code></td>
+<td><code>Install-JawsStepH.ps1 -Mode Install</code>, <code>Test-JawsStepHLive.ps1 -Mode Plan</code>, then <strong><code>Invoke-JawsStepHConversation.ps1</code></strong> (sign in, then type <code>APPROVE</code> on the card for one VM restart), <code>Record-JawsStepHLive.ps1 -ConversationId &lt;printed ID&gt;</code>, <code>-Mode Verify</code>, <code>-Mode Accept</code></td>
+<td>One restart by you, verified running; <code>STEP-H</code> acceptance PASS</td>
 </tr>
 <tr>
 <td><a href="step-i.html">I</a></td>
-<td><code>.\installer\Install-JawsStepI.ps1 -Mode Validate -EnvironmentName $EnvironmentName</code></td>
-<td><code>STEP-I ACCEPTANCE PASS</code></td>
+<td><code>Install-JawsStepI.ps1 -Mode Validate</code>, <code>Test-JawsStepILive.ps1 -Mode Plan</code>, <strong><code>Invoke-JawsStepIConversation.ps1</code></strong> (sign in, then type <code>APPROVE</code> to create one ServiceNow incident), <code>Record-JawsStepILive.ps1 -ConversationId &lt;printed ID&gt; -AcknowledgeRuntimeAgentEvidence</code>, <code>Test-JawsStepILive.ps1 -Mode Verify … -DelegatedTestClientReceiptPath $Receipt …</code> (sign in), <code>Install-JawsStepI.ps1 -Mode Accept</code></td>
+<td><code>STEP-I ACCEPTANCE PASS</code>, <code>Live incident: true</code>, <code>Second conversation recorded: true</code></td>
 </tr>
 </tbody>
 </table></div>
-<p>Each command above starts its step with a read-only <strong>Validate</strong>. The installer then prints the next command (Install, live test or Accept) for you to run. Each step page lists all of them.</p>
+<p><strong>Approvals stay with you.</strong> The installer never approves a change. The conversation runners show the card's details (target, action, action hash) and send the approval only when you type <code>APPROVE</code>; anything else declines and nothing changes. In Copilot or Teams the same decision is an Approve/Deny button.</p>
+<div class="warn">
+<p><strong>Do not re-run Step B or Step C validation on an upgraded deployment.</strong> On a deployment whose later steps changed the model capacity or the Supervisor image (as Steps F to I do), <code>Test-JawsInstallationStep.ps1 -Step B</code> or <code>-Step C</code> currently rewrites earlier receipts and breaks the receipt chain for Steps D to F. A fix is in progress. Validation of Steps G, H and I is unaffected.</p>
+</div>
+<h2 id="coming-next-one-intake-one-approval">Coming next: one intake, one approval</h2>
+<p>The next version of the Quick Start asks for everything up front and installs without further questions:</p>
+<ol>
+<li><strong>One intake</strong> (wizard, saved as a protected answers file you can reuse): subscription, resource group, region, the approver, Teams users, the ServiceNow instance and OAuth client, the Datadog site and keys. Secrets are typed hidden and go straight to Key Vault, never into the file. Every input is checked before anything is created.</li>
+<li><strong>One approval</strong> for one closed manifest covering Steps A to G (every resource, role, connection and estimated cost). If anything at run time differs from what you approved, the installer stops.</li>
+<li><strong>Unattended run</strong> through Step G, with delegated sign-ins grouped into one sitting.</li>
+<li><strong>Optional final session</strong> for the Step H and Step I live proofs (one VM restart and one ServiceNow incident), each approved by you on its card.</li>
+</ol>
+<p>Until then, use the commands above.</p>
 <h2 id="how-the-installer-talks-to-you">How the installer talks to you</h2>
 <ul>
 <li><strong>Next command.</strong> After each milestone the installer prints <code>Next command:</code> and saves it as a <code>.txt</code> file and a runnable <code>.ps1</code> script. Ctrl+click the link in Windows Terminal to open it.</li>
