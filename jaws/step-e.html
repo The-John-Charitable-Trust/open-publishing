@@ -98,6 +98,7 @@
   -AcknowledgeStepEInstall
 </code></pre>
 <p>After publishing, the installer enters <strong>guided acceptance</strong>. It prints a one-time challenge such as <code>Reply with exactly: JAWS_STEP_E_LIVE_PASS &lt;nonce&gt;</code>. Open JAWS in Teams (Microsoft Edge works well), sign in with your work account, send the challenge, then paste the Supervisor's actual reply and the conversation URL when the installer asks. The installer records and verifies it; no separate recording command is needed.</p>
+<p>Use this installation's link, which the dialog shows with a <strong>Copy link</strong> button. Copilot can list several JAWS agents if your tenant has more than one installation, and every one of them will echo the test. The installer therefore checks the conversation address: it must contain <code>/chat/agent/T_&lt;title&gt;</code> with this installation's title id, and a conversation with another installation is refused.</p>
 <p><code>-TeamsTenantId</code> is optional. It defaults to the subscription's tenant and, if given, must match it exactly.</p>
 <p><strong>3. Accept.</strong> If you paused before accepting, run:</p>
 <pre><code class="language-powershell">.\installer\Install-JawsStepE.ps1 -Mode Accept -EnvironmentName $EnvironmentName
@@ -255,7 +256,11 @@ if __name__ == &quot;__main__&quot;:
 </tr>
 <tr>
 <td>The reply is rejected</td>
-<td>Replies copied from an earlier challenge are refused. Send the current challenge in Teams and paste the new reply.</td>
+<td>Replies copied from an earlier challenge are refused. Send the current challenge in Teams and paste the new reply. The message shows the exact expected reply.</td>
+</tr>
+<tr>
+<td><code>JAWS-STEP-E-GUIDE-009</code> (different agent) or <code>GUIDE-008</code> (address names no agent)</td>
+<td>Open this installation's link from the dialog, send the test there, and paste that conversation's address. It contains <code>/chat/agent/T_&lt;title&gt;</code> with this installation's title id.</td>
 </tr>
 <tr>
 <td>Teams still uses an older Supervisor after an upgrade</td>

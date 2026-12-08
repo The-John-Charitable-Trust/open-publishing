@@ -78,8 +78,8 @@
 <h2 id="what-this-step-does">What this step does</h2>
 <p>Step B builds the foundation every later step uses:</p>
 <ul>
-<li>a new resource group, by default named after an unused <code>jaws-platform-vN</code> environment;</li>
-<li>a new platform virtual network (default <code>10.64.0.0/16</code>) with subnets for Foundry agents and private endpoints, <strong>peered in both directions</strong> with the installer VM's network (gateway transit and forwarded traffic are off);</li>
+<li>a new resource group, by default named after a <code>jaws-platform-vN</code> environment that is unused in your whole Entra tenant;</li>
+<li>a new platform virtual network (the first free <code>10.N.0.0/16</code>, for example <code>10.64.0.0/16</code>) with subnets for Foundry agents and private endpoints, <strong>peered in both directions</strong> with the installer VM's network (gateway transit and forwarded traffic are off);</li>
 <li>private DNS zones linked to both networks, so the installer VM resolves platform services privately;</li>
 <li>a Microsoft Foundry account and project with a <code>gpt-5.4-mini</code> model deployment (recommended default);</li>
 <li>Azure Key Vault, Container Registry, Cosmos DB, Storage (zone-redundant) and AI Search (Basic), each behind a private endpoint with public access disabled;</li>

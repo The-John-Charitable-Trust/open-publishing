@@ -47,8 +47,8 @@
 <figcaption><strong>Figure 1. Conceptual architecture.</strong> The building blocks: Teams, the Foundry agents, their tools, data stores and the external systems. Changes run only after a person approves them in Teams. <a href="assets/images/jaws-conceptual-v3.png">Full size</a> · <a href="assets/images/jaws-conceptual-v3.svg">SVG</a></figcaption>
 </figure>
 <figure>
-<a href="assets/images/jaws-azure-architecture-v6.png" title="Open Figure 2 full size"><img src="assets/images/jaws-azure-architecture-v6.png" alt="Detailed Azure architecture showing the installer VNet peered with the platform VNet, its subnets, private endpoints, identities, the Supervisor-only browser tool and the eight-step Datadog to ServiceNow flow with a human approval step."></a>
-<figcaption><strong>Figure 2. Azure architecture.</strong> Networks, subnets, private endpoints, identities and the eight-step Datadog to ServiceNow flow, including the approval step. <a href="assets/images/jaws-azure-architecture-v6.png">Full size</a> · <a href="assets/images/jaws-azure-architecture-v6.svg">SVG</a></figcaption>
+<a href="assets/images/jaws-azure-architecture-v7.png" title="Open Figure 2 full size"><img src="assets/images/jaws-azure-architecture-v7.png" alt="Detailed Azure architecture showing the installer VNet peered with the platform VNet, its subnets, private endpoints, identities, the delegation bridge, the Supervisor-only browser tool and the eight-step Datadog to ServiceNow flow with a human approval step; a dashed band below shows the planned public API edge, customer spokes on Azure, AWS and Google Cloud, and the planned predictive intelligence."></a>
+<figcaption><strong>Figure 2. Azure architecture.</strong> Networks, subnets, private endpoints, identities and the eight-step Datadog to ServiceNow flow, including the approval step. The dashed band at the bottom is planned: the public API edge and customer spokes. <a href="assets/images/jaws-azure-architecture-v7.png">Full size</a> · <a href="assets/images/jaws-azure-architecture-v7.svg">SVG</a></figcaption>
 </figure>
 <figure class="fig-planned">
 <a href="assets/images/jaws-data-ml-v2.png" title="Open Figure 3 full size"><img src="assets/images/jaws-data-ml-v2.png" alt="Proposed data and predictive intelligence extension with Azure Databricks medallion tables, Azure Machine Learning, Power BI, Power Apps and Power Automate, marked as planned."></a>
@@ -67,12 +67,12 @@
 <div class="stage">
 <p><span class="stage-n">2</span></p>
 <h3 id="deliberate">Deliberate</h3>
-<p>The Supervisor reasons over the evidence and delegates to the Investigation Planner and other specialists over A2A (agent-to-agent). The Remediation agent proposes the smallest exact change as a dry-run plan.</p>
+<p>The Supervisor reasons over the evidence and delegates to the specialists through the <strong>delegation bridge</strong>, which calls each specialist on behalf of the signed-in user, so every hop runs as that person. The Remediation agent proposes the smallest exact change as a dry-run plan.</p>
 </div>
 <div class="stage">
 <p><span class="stage-n">3</span></p>
 <h3 id="remediate">Remediate</h3>
-<p>A person approves the exact call in Teams; only then does it run. A VM change runs with the approving user's delegated, on-behalf-of (OBO) permissions and is verified independently.</p>
+<p>A person approves the exact call on the approval card in Teams; only then does it run. A VM change runs with the approving user's delegated, on-behalf-of (OBO) permissions and is verified independently.</p>
 </div>
 <div class="stage stage-planned">
 <p><span class="stage-n">4</span></p>
@@ -112,15 +112,15 @@
 <p>Each request follows the same governed loop:</p>
 <ol>
 <li><strong>Ask in Teams.</strong> The operator describes an issue to the JAWS Supervisor in a Teams chat.</li>
-<li><strong>Route.</strong> The Supervisor chooses the right specialist agent and delegates the work over A2A (agent-to-agent).</li>
+<li><strong>Route.</strong> The Supervisor chooses the right specialist agent and delegates the work through the delegation bridge, as the signed-in user.</li>
 <li><strong>Investigate.</strong> The specialist gathers evidence through authorized, read-only tools: Azure Monitor, Azure Policy, Microsoft Defender for Cloud, Datadog metrics and ServiceNow incidents.</li>
 <li><strong>Deliberate.</strong> The Remediation agent proposes the smallest reversible fix, with its impact and an action hash that identifies the exact change.</li>
-<li><strong>Approve.</strong> A tool call that changes something pauses for approval. An authorized person reviews the exact target and parameters and approves or rejects it.</li>
+<li><strong>Approve.</strong> A tool call that changes something pauses and shows an approval card. An authorized person reviews the exact target and parameters and approves or declines it on the card.</li>
 <li><strong>Execute.</strong> Only the approved call runs, using the approver's delegated permissions where configured, and only against the approved target.</li>
 <li><strong>Validate.</strong> JAWS reads the result back independently, for example by checking that the VM is running again.</li>
 <li><strong>Record.</strong> The conversation, approval and result remain as evidence; approval records are kept in write-once (immutable) storage.</li>
 </ol>
-<p>If evidence is insufficient, the agent investigates again. If the approver rejects the change, nothing runs. If validation fails, the agent reports it for escalation instead of retrying blindly.</p>
+<p>If evidence is insufficient, the agent investigates again. If the approver declines the change, nothing runs, and JAWS says so plainly. If validation fails, the agent reports it for escalation instead of retrying blindly.</p>
 <h2 id="agents-and-tools">Agents and tools</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -171,6 +171,7 @@
 <li><strong>Observability</strong>: read-only Datadog metrics and ServiceNow incident lookups.</li>
 <li><strong>Provider remediation</strong>: planning and approved changes for Datadog and ServiceNow.</li>
 <li><strong>Browser</strong>: a private browser tool, available to the Supervisor, that opens only allow-listed URLs and blocks others.</li>
+<li><strong>Delegation bridge</strong>: carries the Supervisor's request to one specialist on behalf of the signed-in user (an on-behalf-of token for exactly that specialist). It reads and plans only and refuses any write or approval in a specialist's reply.</li>
 </ul>
 <h2 id="external-systems">External systems</h2>
 <p>JAWS coordinates systems that you already own and license; it does not replace them.</p>
@@ -206,12 +207,23 @@
 <li><strong>Agent-driven (accepted in Step I).</strong> An operator asks about an alert. Observability reads the Datadog metrics (Figure 2, steps 1 to 4: the agent calls a JAWS MCP service with an Entra ID token; the service reads the Datadog keys from Key Vault with its managed identity and queries Datadog). Remediation then plans a bounded ServiceNow incident, a person approves that exact call in Teams (step 5), and only then does the Supervisor create it through the provider MCP service, which uses an OAuth 2.0 token (step 6). A later conversation can retrieve the same incident from ServiceNow.</li>
 <li><strong>Alert-driven (designed, approval-gated).</strong> The Engineer agent can plan a Datadog webhook that sends alerts to ServiceNow. Only after a person approves applying that webhook does Datadog call the JAWS OAuth relay, which obtains an OAuth 2.0 token from ServiceNow and creates or updates the incident (Figure 2, steps 7 and 8). The installer verifies the read and planning parts in Step G; it does not apply the webhook for you.</li>
 </ul>
-<h2 id="how-approvals-work">How approvals work</h2>
-<p>JAWS uses Microsoft Foundry's native tool approval. Tools that change something, such as <code>vm.restart</code> or <code>servicenow_incident_create</code>, are configured to require approval. When an agent calls one, Foundry pauses that exact call and shows the authenticated user an approval request with the target, parameters and action hash. Approving resumes that same call; nothing else is authorized.</p>
+<h2 id="customer-spokes">Customers on other clouds <span class="badge-planned">Planned</span></h2>
+<p>Today JAWS runs in one Azure subscription and investigates that subscription. The planned design (Figure 2, dashed band) lets customers use JAWS from their own clouds:</p>
 <ul>
-<li>The installer can never approve or execute an operational action.</li>
-<li>A chat message such as "go ahead" is not treated as approval.</li>
+<li><strong>One public API edge.</strong> Clients (developers, AI-500 students and customers) call JAWS through <strong>Azure Front Door Premium</strong> with a web application firewall, then <strong>Azure API Management</strong>, which publishes the developer portal, plans and keys and checks a caller's credits before any work. API Management forwards over Private Link to JAWS API servers on <strong>Azure Container Apps</strong>, which run several load-balanced replicas. The platform itself stays private.</li>
+<li><strong>Customer spokes.</strong> Each customer grants JAWS least-privilege access to their own environment, without shared secrets: an <strong>Azure</strong> tenant through Azure Lighthouse delegation and a federated credential, an <strong>AWS</strong> account through an IAM role with web identity and an external ID, and a <strong>Google Cloud</strong> project through Workload Identity Federation.</li>
+<li><strong>Access by consent.</strong> In a spoke JAWS reads. Any write uses access the customer granted visibly, can see and can revoke, and is used just in time for one approved change.</li>
+<li><strong>Provider-neutral contracts.</strong> JAWS APIs speak of resources and providers (<code>azure</code> now; <code>aws</code> and <code>gcp</code> later) rather than Azure-only types.</li>
+</ul>
+<p>None of this is installed by Steps A to I.</p>
+<h2 id="how-approvals-work">How approvals work</h2>
+<p>JAWS uses Microsoft Foundry's native tool approval. Tools that change something, such as <code>vm.restart</code> or <code>servicenow_incident_create</code>, are configured to require approval. When an agent calls one, Foundry pauses that exact call and shows the authenticated user an <strong>approval card</strong> with the target, parameters and action hash. Approving resumes that same call; nothing else is authorized.</p>
+<ul>
+<li>The approval card is the only way to approve. A chat message such as "go ahead" or "yes" is not treated as approval.</li>
+<li>In Teams or Copilot the card has Approve and Deny buttons. The installer's acceptance runners show the same details and approve only when you type <code>APPROVE</code> in capital letters; the check is case-sensitive, and anything else declines.</li>
+<li>If you decline, JAWS tells you that you declined it and that nothing was changed.</li>
 <li>Each approval is tied to one call. A changed target or parameter needs a new approval.</li>
+<li>The installer can never approve or execute an operational action.</li>
 </ul>
 <h2 id="definition-of-done">Definition of done</h2>
 <p>The installation is complete when, for the integrations you selected:</p>
@@ -233,7 +245,7 @@
 <tbody>
 <tr>
 <td>Network</td>
-<td>A new platform virtual network (default <code>10.64.0.0/16</code>) peered both ways with the installer VM's network; subnets for agents, private endpoints, apps, operations and (if ServiceNow is used) the OAuth relay; private DNS zones linked to both networks. No VPN Gateway, GatewaySubnet or DNS Private Resolver.</td>
+<td>A new platform virtual network (the first free <code>10.N.0.0/16</code>, for example <code>10.64.0.0/16</code>) peered both ways with the installer VM's network; subnets for agents, private endpoints, apps, operations and (if ServiceNow is used) the OAuth relay; private DNS zones linked to both networks. No VPN Gateway, GatewaySubnet or DNS Private Resolver.</td>
 </tr>
 <tr>
 <td>AI and agents</td>
@@ -263,10 +275,10 @@
 </table></div>
 <p>Your installer VM, its network and your existing corporate networking are not modified, apart from adding the approved peering and DNS zone links.</p>
 <h2 id="detailed-architecture-diagrams">Detailed architecture diagrams</h2>
-<p>These are the full-width versions of Figures 2 and 3; Figure 1 is in <a href="#architecture-at-a-glance">Architecture at a glance</a>. The figures were drawn from the JAWS repository source as of November 16, 2026. JAWS deploys to the same Azure region as your installer VM, so the figures label the region that way.</p>
+<p>These are the full-width versions of Figures 2 and 3; Figure 1 is in <a href="#architecture-at-a-glance">Architecture at a glance</a>. Figure 2 was drawn from the JAWS repository source as of December 8, 2026 (version 7); its dashed bottom band is planned, not installed. JAWS deploys to the same Azure region as your installer VM, so the figures label the region that way.</p>
 <figure>
-<a href="assets/images/jaws-azure-architecture-v6.png" title="Open Figure 2 full size"><img src="assets/images/jaws-azure-architecture-v6.png" alt="Detailed Azure architecture showing the installer VNet peered with the platform VNet, its subnets, private endpoints, identities, the Supervisor-only browser tool and the eight-step Datadog to ServiceNow flow with a human approval step."></a>
-<figcaption><strong>Figure 2. Azure architecture.</strong> The subnets, private endpoints, managed identities and token flows, including the eight-step Datadog to ServiceNow flow described above: steps 1 to 6 are the approved, agent-driven path accepted in Step I, and steps 7 and 8 are the optional webhook path. The OAuth relay is the only public entry into the platform network; Teams reaches the Supervisor through the filtered Microsoft 365 endpoint. <a href="assets/images/jaws-azure-architecture-v6.png">Full size</a> · <a href="assets/images/jaws-azure-architecture-v6.svg">SVG</a></figcaption>
+<a href="assets/images/jaws-azure-architecture-v7.png" title="Open Figure 2 full size"><img src="assets/images/jaws-azure-architecture-v7.png" alt="Detailed Azure architecture showing the installer VNet peered with the platform VNet, its subnets, private endpoints, identities, the delegation bridge, the Supervisor-only browser tool and the eight-step Datadog to ServiceNow flow with a human approval step; a dashed band below shows the planned public API edge, customer spokes on Azure, AWS and Google Cloud, and the planned predictive intelligence."></a>
+<figcaption><strong>Figure 2. Azure architecture.</strong> The subnets, private endpoints, managed identities and token flows, including the eight-step Datadog to ServiceNow flow described above: steps 1 to 6 are the approved, agent-driven path accepted in Step I, and steps 7 and 8 are the optional webhook path. The OAuth relay is the only public entry into the platform network; Teams reaches the Supervisor through the filtered Microsoft 365 endpoint. The dashed band at the bottom shows the planned public API edge and customer spokes, described in [Customers on other clouds](#customer-spokes). <a href="assets/images/jaws-azure-architecture-v7.png">Full size</a> · <a href="assets/images/jaws-azure-architecture-v7.svg">SVG</a></figcaption>
 </figure>
 
 <div class="planned">
@@ -284,6 +296,7 @@
 <li><strong>Least privilege.</strong> Read tools and write tools run as separate services with separate identities. No agent identity receives Owner, User Access Administrator or role-assignment rights.</li>
 <li><strong>Limited public entry points.</strong> Teams traffic reaches the Supervisor through the Azure Bot service and a Microsoft 365 endpoint that accepts only that source. Inside the platform network, the only public ingress is the OAuth relay, created only when ServiceNow is configured.</li>
 <li><strong>Human approval for every change</strong>, as described above.</li>
+<li><strong>Writes only by consent.</strong> In a customer's own tenant or account (planned), JAWS reads by default. Any write happens only through access the customer granted visibly and can revoke, and only just in time for one approved change.</li>
 </ul>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="index.html"><small>Previous</small>Start here</a><a class="next" href="quick-start.html"><small>Next</small>Quick Start</a></nav>
 </div>
